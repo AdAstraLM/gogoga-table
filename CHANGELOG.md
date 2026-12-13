@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+- The large gap between a table and its note, which looked like a blank line you couldn't delete (Bilibili feedback), was room for the add-row button. Tables with a note now keep only a narrow strip that holds the button without covering the note. Reading view and PDF export are tightened too.
+
 ## [0.52.1] - 2026-12-13
 
 ### Fixed

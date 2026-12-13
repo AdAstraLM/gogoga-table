@@ -217,6 +217,7 @@ async function exportProcessor(
   const sized: TableEditor[] = [];
   // 先全部对一遍再换：strict（别的插件的渲染）时有一张对不上就整篇都不换，免得把片段里的表套错
   const pairs: [HTMLTableElement, Table, number][] = [];
+  const noted = new Set<number>();
   const caps = mayHaveCaption(lines.join("\n"));
   let bi = 0;
   for (const tableEl of tables) {
@@ -237,6 +238,7 @@ async function exportProcessor(
     }
     bi = hit + 1;
     if (caps) markExportCaption(el, tableEl, lines, blocks[hit]);
+    if (caps && captionLines(lines, blocks[hit]).note !== null) noted.add(blocks[hit].start);
     pairs.push([tableEl, table, blocks[hit].start]);
   }
   for (const [tableEl, block] of quoted) pairs.push([tableEl, blockTable(lines, block)!, block.start]);
@@ -244,6 +246,7 @@ async function exportProcessor(
   let fnIdx: FootnoteIndex | null = null;
   for (const [tableEl, table, start] of pairs) {
     const holder = createDiv({ cls: "ggt-reading" });
+    holder.toggleClass("is-noted", noted.has(start));
     tableEl.replaceWith(holder);
     const child = new TableChild(holder);
     child.original = tableEl;
@@ -567,6 +570,7 @@ function refreshAbove(el: HTMLElement, lines: string[], lineStart: number, lineE
         const editor = mounted.get(h);
         if (editor && sameCells(editor.getTable(), table)) {
           editor.update(table);
+          h.toggleClass("is-noted", captionLines(lines, block).note !== null);
           return;
         }
       }
@@ -670,6 +674,8 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
       const table = blockTable(lines, block);
       if (!table) continue;
       const holder = createDiv({ cls: "ggt-reading" });
+      // 下面紧跟着表注：底下的空白收窄
+      holder.toggleClass("is-noted", captionLines(lines, block).note !== null);
       const original = mount(holder);
       if (!original) continue;
       const child = new TableChild(holder);

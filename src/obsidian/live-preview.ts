@@ -102,12 +102,14 @@ class TableWidget extends WidgetType {
     private readonly lastHeight = -1,
     /** 在 callout 里：光标得留在 callout 里面，出去了 Obsidian 就把整块换成渲染好的样子，表格跟着没了 */
     readonly callout = false,
+    /** 下面紧跟着表注：底下的空白收窄（styles.css 的 is-noted） */
+    readonly noted = false,
   ) {
     super();
   }
 
   eq(other: TableWidget): boolean {
-    return other.source === this.source && other.depth === this.depth && other.quote === this.quote && other.callout === this.callout;
+    return other.source === this.source && other.depth === this.depth && other.quote === this.quote && other.callout === this.callout && other.noted === this.noted;
   }
 
   toDOM(view: EditorView): HTMLElement {
@@ -169,6 +171,7 @@ class TableWidget extends WidgetType {
     dom.classList.toggle("is-in-list", this.depth > 0);
     if (this.depth) dom.style.setProperty("--ggt-depth", String(this.depth));
     else dom.style.removeProperty("--ggt-depth");
+    dom.classList.toggle("is-noted", this.noted);
     dom.classList.toggle("is-in-quote", this.quote > 0);
     dom.querySelectorAll(":scope > .ggt-quote-bar").forEach((x) => x.remove());
     for (let i = 0; i < this.quote; i++) {
@@ -576,7 +579,7 @@ function build(state: EditorState, factory: TableHostFactory, prev?: DecorationS
     // 表标题、表注那一行加样式（字还是普通的字，照常编辑）
     const cap = canCaption(b) ? captionLines(lines, b) : { title: null, note: null, noteEnd: null };
     if (cap.title !== null) builder.add(doc.line(cap.title + 1).from, doc.line(cap.title + 1).from, Decoration.line({ class: "ggt-cap-title" }));
-    builder.add(from, to, Decoration.replace({ block: true, widget: new TableWidget(table, source, factory, depthOf(/^[ \t]*/.exec(b.indent)![0]), b.quote, lastHeight, !!b.callout) }));
+    builder.add(from, to, Decoration.replace({ block: true, widget: new TableWidget(table, source, factory, depthOf(/^[ \t]*/.exec(b.indent)![0]), b.quote, lastHeight, !!b.callout, cap.note !== null) }));
     if (b.metaLine !== null) {
       const m = doc.line(b.metaLine + 1);
       builder.add(m.from, m.to, Decoration.replace({ block: true }));
