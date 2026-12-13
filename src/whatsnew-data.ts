@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.53.0",
+  "date": "2026-12-13",
+  "zh": "### 新增\n- 插入行、列时可以输入数字（群友反馈）：右键菜单和行列手柄的菜单里，「在上方 / 下方插入行」「在左侧 / 右侧插入列」右边多了一个数字框，写 10 就一次插 10 行。不改数字直接点，和以前一样。",
+  "en": "### Added\n- Type how many rows or columns to insert (group chat feedback): in the right-click menu and the row and column handle menus, \"Insert row above / below\" and \"Insert column left / right\" now have a number box. Type 10 to insert 10 at once. Clicking without changing the number works as before."
+ },
+ {
   "version": "0.52.2",
   "date": "2026-12-13",
   "zh": "### 改进\n- 表格和下面的表注之间空了一大块，像一行删不掉的空行（B 站用户反馈）：那是给「加一行」按钮留的位置。现在有表注的表格只留一条窄缝，按钮放在缝里，不挡表注；阅读视图、导出 PDF 里也一样收窄。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-11",
   "zh": "### 新增\n- 表格里也能用「插入脚注」了（GitHub #27）：选中格子后执行这条命令（命令面板、你设的快捷键、手机工具栏都行），`[^1]` 插进这一格——正在编辑就插在光标处，否则插在上次编辑时光标停的位置。脚注定义自动补在笔记最后，并弹出脚注浮窗，直接接着写定义，和正文里一样。\n\n### 改进\n- 表格里的脚注悬停时，弹出的是 Obsidian 自己的脚注浮窗（GitHub #27）：字号和正文脚注一样偏小，点进去就能直接改脚注定义，编辑和阅读视图都可以。行内脚注 `^[…]` 仍是只看的浮窗，字号也改成一样。\n\n### 修复\n- 导出 PDF 后，表格里的脚注能跳到文末的脚注，文末的 ↩ 也能跳回表格（GitHub #27）。以前只有正文里的脚注能互相跳。",
   "en": "### Added\n- \"Insert footnote\" now works inside tables (GitHub #27): with a cell selected, run the command (command palette, your hotkey, or the mobile toolbar) and `[^1]` goes into the cell — at the cursor while editing, otherwise where the cursor was when you stopped editing. The definition is added at the end of the note and the footnote popup opens so you can type it right away, just like in the note body.\n\n### Changed\n- Hovering a footnote in a table now opens Obsidian's own footnote popup (GitHub #27): the text is the same smaller size, and you can click into it to edit the footnote's definition, in both editing and reading view. Inline footnotes `^[…]` keep the read-only popup, now at the same size.\n\n### Fixed\n- In PDFs exported from a note, footnotes in tables now link to the footnote at the end, and its ↩ links back to the table (GitHub #27). Previously only footnotes in the note body linked both ways."
- },
- {
-  "version": "0.48.0",
-  "date": "2026-12-11",
-  "zh": "### 新增\n- 格子编辑的格式栏加上 H 按钮（Markdown 高亮 `==文字==`），和脑图、正文编辑一样。\n- 看大图能切换：表格里有几张图时，按 ← / →、点两边的箭头或左右滑，切到上一张、下一张，右下角显示「3 / 7」。",
-  "en": "### Added\n- The format bar for editing cells now has an H button (Markdown highlight `==text==`), the same as in mind maps and the note editor.\n- The image viewer can switch images: when the table has several images, press ← / →, click the arrows on either side or swipe to go to the previous or next one. The bottom right shows \"3 / 7\"."
  }
 ];
