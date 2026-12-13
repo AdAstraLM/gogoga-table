@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.52.2",
+  "date": "2026-12-13",
+  "zh": "### 改进\n- 表格和下面的表注之间空了一大块，像一行删不掉的空行（B 站用户反馈）：那是给「加一行」按钮留的位置。现在有表注的表格只留一条窄缝，按钮放在缝里，不挡表注；阅读视图、导出 PDF 里也一样收窄。",
+  "en": "### Changed\n- The large gap between a table and its note, which looked like a blank line you couldn't delete (Bilibili feedback), was room for the add-row button. Tables with a note now keep only a narrow strip that holds the button without covering the note. Reading view and PDF export are tightened too."
+ },
+ {
   "version": "0.52.1",
   "date": "2026-12-13",
   "zh": "### 修复\n- 用格式栏加下划线、加粗、上色时，选中的字挨着已有的高亮、加粗或颜色的开头或结尾，加上的格式会和原来的交错，显示时露出 `==`、`</u>`、`<span …>` 这些源码（群友反馈）。现在选区碰到看不见的标记会自动退到里面，只盖住一段格式一半时扩到整段，标签不再交错。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-11",
   "zh": "### 新增\n- 格子编辑的格式栏加上 H 按钮（Markdown 高亮 `==文字==`），和脑图、正文编辑一样。\n- 看大图能切换：表格里有几张图时，按 ← / →、点两边的箭头或左右滑，切到上一张、下一张，右下角显示「3 / 7」。",
   "en": "### Added\n- The format bar for editing cells now has an H button (Markdown highlight `==text==`), the same as in mind maps and the note editor.\n- The image viewer can switch images: when the table has several images, press ← / →, click the arrows on either side or swipe to go to the previous or next one. The bottom right shows \"3 / 7\"."
- },
- {
-  "version": "0.47.0",
-  "date": "2026-12-10",
-  "zh": "### 新增\n- 单个格子也能设左右对齐：右键格子（或拖选一片）点左对齐、居中、右对齐，只改选中的格子，比如表格第一行的标题居中、下面的项目照旧靠左。合并的格子一样能设。列菜单里的对齐照旧改整列，同时把这一列单独设过的格子一起改过来。别的软件打开笔记时，看到的还是整列的对齐。",
-  "en": "### Added\n- Left/center/right alignment for individual cells: right-click a cell (or a selected range) and pick an alignment to change just those cells, e.g. a centered title row above left-aligned items. Works on merged cells too. The column menu still aligns the whole column, and now also resets cells in that column that had their own alignment. Other apps still show the column alignment."
  }
 ];
