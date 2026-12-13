@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- Adding underline, bold or color from the format bar to text right at the start or end of existing highlight, bold or color could interleave the tags, so markup like `==`, `</u>` or `<span …>` showed up (group chat feedback). Selections now step inside hidden markers and grow to cover a whole format they only half cover, so tags no longer cross.
+
 ## [0.52.0] - 2026-12-13
 
 ### Added
