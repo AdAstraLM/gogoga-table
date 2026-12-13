@@ -45,7 +45,9 @@ function tableFor(e: HTMLElement): HTMLElement | null {
 function insets(e: HTMLElement, holder: HTMLElement): [number, number] {
   const root = holder.querySelector<HTMLElement>(".ggt");
   const t = root?.querySelector("table");
-  if (!holder.classList.contains("ggt-center-host") || !root || !t || root.classList.contains("is-full")) return [0, 0];
+  // 表标题居中（设置「表标题对齐」，body 上的 ggt-cap-title-center）：表格靠左时也量，标题在表格宽度里居中
+  const capCenter = e.matches(".ggt-cap-title") && e.doc.body.classList.contains("ggt-cap-title-center");
+  if ((!holder.classList.contains("ggt-center-host") && !capCenter) || !root || !t || root.classList.contains("is-full")) return [0, 0];
   // 边距是内边距、整个换掉这一行原来的左右内边距（styles.css），所以直接拿这一行的外框和表格比
   const er = e.getBoundingClientRect(), tr = t.getBoundingClientRect();
   if (!er.width || !tr.width) return [0, 0];

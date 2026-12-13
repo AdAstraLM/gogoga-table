@@ -219,7 +219,10 @@ export default class TablePlugin extends Plugin {
     });
   }
 
+  private unloaded = false;
+
   onunload(): void {
+    this.unloaded = true;
     this.factory?.secrets.lock();
     // 关掉插件：阅读视图换回原生表格
     window.setTimeout(() => this.refresh(), 0);
@@ -237,7 +240,11 @@ export default class TablePlugin extends Plugin {
     this.extensions.length = 0;
     if (this.settings.enabled && this.livePreview) this.extensions.push(this.livePreview);
     this.app.workspace.updateOptions();
+    const capCenter = this.settings.enabled && this.settings.capAlign === "center" && !this.unloaded;
+    document.body.toggleClass("ggt-cap-title-center", capCenter);
     this.app.workspace.iterateAllLeaves((leaf) => {
+      // 弹出窗口有自己的 body
+      leaf.view.containerEl.doc.body.toggleClass("ggt-cap-title-center", capCenter);
       if (!(leaf.view instanceof MarkdownView)) return;
       // 样式、行距：屏幕上已有的表格直接换
       leaf.view.containerEl.querySelectorAll<HTMLElement>(".ggt").forEach((root) => this.factory?.style(root));
@@ -337,6 +344,15 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
         ? "比正文窄的表格放在页面正中间（阅读视图和实时预览都是），默认靠左。比正文还宽、要左右滑动的表格和撑满页面宽度的表格照旧。只改显示，不往笔记里写东西。"
         : "Tables narrower than the page sit in the middle of it, in Reading view and Live Preview, instead of on the left. Tables wider than the page (which scroll sideways) and tables that fill the page width stay as they are. Display only — nothing is written to your notes.",
       type: "toggle",
+    },
+    {
+      key: "capAlign",
+      name: zh ? "表标题对齐" : "Table title alignment",
+      desc: zh
+        ? "用表格菜单「表标题」加的标题放在哪：靠左，或在表格左右边框之间居中。表注不变。只改显示，不往笔记里写东西。"
+        : "Where a title added with Table title in the table menu sits: on the left, or centered between the table's left and right edges. Table notes are unchanged. Display only — nothing is written to your notes.",
+      type: "dropdown",
+      options: zh ? { left: "靠左", center: "居中" } : { left: "Left", center: "Center" },
     },
     {
       key: "addTop",

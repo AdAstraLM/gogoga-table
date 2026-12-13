@@ -38,6 +38,8 @@ export interface TableSettings extends SecretSettings {
   fitCols: boolean;
   /** 表格在页面里居中（默认关，群友提议）：比正文窄的表格放在正中间；比正文宽、撑满页面宽度的照旧 */
   center: boolean;
+  /** 表标题对齐（默认靠左，B 站 ZhangLe）：居中时标题在表格左右边框之间居中（表格靠左时也按表格的宽度算） */
+  capAlign: "left" | "center";
   /** 实时预览里藏起表格上面那个空行（Markdown 规定表格前要空一行） */
   hideBlankAbove: boolean;
   /** 表头文字加粗（默认开）：关掉表头行、表头列用常规字重（B 站 SunTinG_） */
@@ -84,6 +86,7 @@ export const DEFAULT_SETTINGS: TableSettings = {
   fullWidth: false,
   fitCols: true,
   center: false,
+  capAlign: "left",
   hideBlankAbove: false,
   strictStyle: true,
   headBold: true,
