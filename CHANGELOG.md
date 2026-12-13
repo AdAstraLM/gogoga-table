@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- Type how many rows or columns to insert (group chat feedback): in the right-click menu and the row and column handle menus, "Insert row above / below" and "Insert column left / right" now have a number box. Type 10 to insert 10 at once. Clicking without changing the number works as before.
+
 ## [0.52.2] - 2026-12-13
 
 ### Changed
