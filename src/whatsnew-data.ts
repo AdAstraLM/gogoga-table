@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.51.1",
+  "date": "2026-12-13",
+  "zh": "### 修复\n- 第一列竖着合并单元格后，合并区下面几行的第二列会变粗（或换了字体），笔记里并没有加粗：主题或 CSS 片段给每行第一个格子设了样式时会这样。现在只有真正的第一列跟着这类样式走。",
+  "en": "### Fixed\n- After merging cells down the first column, the next cell in the merge's lower rows could turn bold (or change font) even though the note had no formatting. This happened with themes or CSS snippets that style the first cell of each row. Only the real first column follows that style now."
+ },
+ {
   "version": "0.51.0",
   "date": "2026-12-12",
   "zh": "### 新增\n- 样式加「跟随主题」（#37）：表头底色、表头文字颜色和字重、表头下面那条线、边框都用主题（或 CSS 片段、Style Settings）给 Obsidian 表格设的样式，比如主题强调色表头加一道深色线。设置里的「样式」和单张表的表格菜单都能选；主题没设这些时和 Obsidian 自己的表格一样。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-10",
   "zh": "### 新增\n- 选中格子显示统计（小红书用户反馈）：选中几格（比如某一列的第 1～4 行，再选第 4～7 行），表格下面出一条，显示这几格的求和、平均、计数、最小、最大，点数字就复制。只是显示，不改笔记；要把整列合计留在表格里，照旧用合计行。表格比屏幕还长时，这条贴在可视区底边。\n- 冻结多列（B 站用户反馈）：列菜单里「冻结到这一列」，左右滚动时这一列和它左边的列都固定不动；「取消冻结列」去掉。不用再先开「第一列作为标题列」。跨出冻结范围的合并格照常滚动；最后一列不能冻结，要留一列能滚。\n- 拖动调行高（B 站用户反馈）：鼠标移到一行的下边线上拖动。放不下的字藏起来，编辑这一格时照常显示全部。双击下边线或行菜单「恢复自动行高」恢复自动。选着整几行时拖其中一行，这几行一起改。\n- 列菜单「文字过长时截断（…）」：这一列每格只显示一行，太长的末尾显示「…」，不再换行；编辑时照常显示全部文字。\n- 冻结列、行高、截断都存在表格下面那行注释里，没装插件时还是普通的 Markdown 表格。",
   "en": "### Added\n- Stats for selected cells (Xiaohongshu feedback): select a few cells — for example rows 1–4 of a column, then rows 4–7 — and a small bar under the table shows their sum, average, count, minimum and maximum. Click a number to copy it. It only displays the numbers and never changes the note; the total row is still the way to keep a whole-column total in the table. When the table is taller than the screen, the bar stays at the bottom edge of the view.\n- Freeze several columns (Bilibili feedback): \"Freeze up to this column\" in a column's menu keeps that column and every column to its left in place when you scroll sideways; \"Unfreeze columns\" turns it off. It no longer needs \"First column as header\". Merged cells that reach past the frozen columns scroll as usual, and the last column can't be frozen so something is left to scroll.\n- Row height (Bilibili feedback): move the mouse onto the bottom border of a row and drag it. Text that doesn't fit is hidden, and the whole cell shows again while you edit it. Double-click the border, or use \"Auto row height\" in the row menu, to go back to automatic height. With whole rows selected, dragging one of them sets the height of all of them.\n- \"Truncate long text (…)\" in a column's menu shows each cell of that column on one line and ends long text with \"…\" instead of wrapping. Editing a cell still shows all of its text.\n- Frozen columns, row heights and truncation are stored in the comment below the table, so without the plugin it is still a plain Markdown table."
- },
- {
-  "version": "0.44.1",
-  "date": "2026-12-09",
-  "zh": "### 修复\n- 在别处用双链引用表格（`[[#^…]]`）以后，这张表的合并单元格、颜色、表标题表注都不显示了（B 站用户反馈）：Obsidian 把块标识插在表格和插件的注释中间，插件就认不出注释了。现在照样认，块标识原样留着，引用也能用。\n- 用 `![[笔记#^…]]` 把表格嵌进别的笔记时，嵌入里的表格没有合并和颜色；关掉「阅读视图里表格只读」后在嵌入里改表格，还会把原表的合并丢掉。现在嵌入里显示和原笔记一样，改了写回原笔记也带着这些设置。",
-  "en": "### Fixed\n- After another paragraph links to a table with `[[#^…]]`, the table lost its merged cells, colors, title and note (Bilibili feedback): Obsidian puts the block id between the table and the plugin's comment, and the comment was no longer recognized. It is now, and the block id stays as it is, so the link keeps working.\n- A table embedded in another note with `![[note#^…]]` showed without its merged cells and colors, and with \"Read-only tables in Reading view\" turned off, editing it there dropped the original table's merges. The embed now looks like the original, and edits are written back with its settings."
  }
 ];
