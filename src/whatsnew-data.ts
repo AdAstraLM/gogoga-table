@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.52.1",
+  "date": "2026-12-13",
+  "zh": "### 修复\n- 用格式栏加下划线、加粗、上色时，选中的字挨着已有的高亮、加粗或颜色的开头或结尾，加上的格式会和原来的交错，显示时露出 `==`、`</u>`、`<span …>` 这些源码（群友反馈）。现在选区碰到看不见的标记会自动退到里面，只盖住一段格式一半时扩到整段，标签不再交错。",
+  "en": "### Fixed\n- Adding underline, bold or color from the format bar to text right at the start or end of existing highlight, bold or color could interleave the tags, so markup like `==`, `</u>` or `<span …>` showed up (group chat feedback). Selections now step inside hidden markers and grow to cover a whole format they only half cover, so tags no longer cross."
+ },
+ {
   "version": "0.52.0",
   "date": "2026-12-13",
   "zh": "### 新增\n- 设置里新增「表标题对齐」（B 站用户反馈）：选「居中」后，表标题在表格左右边框之间居中，表格靠左、居中都一样；实时预览、阅读视图、导出 PDF 都按这个显示。表注不变，也不往笔记里写东西。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-10",
   "zh": "### 新增\n- 单个格子也能设左右对齐：右键格子（或拖选一片）点左对齐、居中、右对齐，只改选中的格子，比如表格第一行的标题居中、下面的项目照旧靠左。合并的格子一样能设。列菜单里的对齐照旧改整列，同时把这一列单独设过的格子一起改过来。别的软件打开笔记时，看到的还是整列的对齐。",
   "en": "### Added\n- Left/center/right alignment for individual cells: right-click a cell (or a selected range) and pick an alignment to change just those cells, e.g. a centered title row above left-aligned items. Works on merged cells too. The column menu still aligns the whole column, and now also resets cells in that column that had their own alignment. Other apps still show the column alignment."
- },
- {
-  "version": "0.46.0",
-  "date": "2026-12-10",
-  "zh": "### 新增\n- 表格四边加行、加列的「+」可以分别关掉（群友反馈：表格下面那条加号空隙大，总是误点）：设置里「加行、加列的『+』」一行有上、下、左、右四个按钮，亮着的那边显示，点一下切换；比如只关「下」，点表格下面就不会再加出一行。关掉的那边还能用行列菜单加行、加列，或者在最后一格按 Tab 加一行。默认都开，和以前一样。\n\n### 修复\n- 调列宽、行高的线太灵敏（GitHub #35）：鼠标在表格里随便划过就一路闪。现在线要在边线上停一下才淡入，划过去不再闪；光标照样马上变、按下就能拖。调行高改为只在首列（横着滚过就是看得见的第一列）的行边线上拖，表格中间上下划过不会再出横线；调列宽照旧在整张表的列边线上都能拖。\n- iPhone 上编辑横着滚过的表格时，整篇笔记往左偏一截、标题被切掉。原因是选中那一列的列手柄、调列宽的圆点在列滚出可视区时还画在笔记右边外面，把笔记撑宽了；现在列手柄放在这一列看得见的那段中间，圆点滚出去时先藏起来。\n- 手机、平板上也能调行高了：点一格后，这一格的下边线中间出现一个圆点把手，手指按住上下拖改这一行的高度（选着整几行时一起改），点两下恢复自动。之前触屏上没有「鼠标移到下边线」，行高没法调（iPhone 真机上测出来的）。",
-  "en": "### Added\n- The + buttons for adding rows and columns can be turned off edge by edge (user feedback: the + strip under a table was easy to click by accident). The setting \"+ buttons for adding rows and columns\" has Top, Bottom, Left and Right buttons in one row — highlighted edges show them, click to switch; turn off just Bottom and clicking under a table no longer adds a row. You can still add rows and columns from the row and column menus, or press Tab in the last cell to add a row. All on by default, as before.\n\n### Fixed\n- The lines for resizing columns and rows were too eager (GitHub #35): just moving the mouse across a table made them flash on every border it crossed. A line now fades in only after the pointer rests on the border for a moment, so passing over it no longer flashes; the cursor still changes at once and you can drag right away. Row height is now dragged from the row borders in the first column (the first visible column after scrolling sideways), so moving up and down through the middle of a table no longer shows row lines; column widths can still be dragged from any column border.\n- On iPhone, editing a table that was scrolled sideways shifted the whole note left and cut off its title. The selected column's handle and the round column-width handle were still drawn past the note's right edge after the column scrolled out of view, widening the note. The column handle now sits in the middle of the column's visible part, and the width handle hides while its edge is out of view.\n- Row height can now be changed on phones and tablets: tap a cell and a round handle appears in the middle of its bottom edge; drag it up or down to set the row's height (all selected rows when whole rows are selected), and tap it twice to go back to automatic. Touch screens had no way to reach a row's bottom edge before."
  }
 ];
