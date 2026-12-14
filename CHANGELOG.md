@@ -4,6 +4,15 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- Drag to resize images in cells (Bilibili feedback): hover an image and drag the small square at its bottom-right corner. On phones and tablets, tap the image to show the square, and tap again to edit the cell. The width is saved in the image link (`![[image.png\|200]]`), so it works without the plugin too. Undo takes one step, and double-clicking the square resets the size. Web images work as well.
+
+### Changed
+- Images with a width in their link (such as `![[image.png\|500]]`) now show at that width in cells instead of stopping at 320 px. In columns with a set width, images go up to the edge of the cell.
+
+### Fixed
+- On phones and tablets, tapping an image in a cell started editing and dropped out of it right away.
+
 ## [0.53.0] - 2026-12-13
 
 ### Added

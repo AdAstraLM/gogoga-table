@@ -154,7 +154,7 @@ A cell holds Markdown source on one line.
 
 - Line break inside a cell: `<br>`. Leading and trailing spaces are trimmed.
 - A literal pipe must be escaped as `\|`. This includes pipes inside links and embeds: `[[Note\|alias]]`, `![[photo.png\|160]]`.
-- Inline Markdown works: `**bold**`, `*italic*`, `~~strike~~`, `==highlight==`, `` `code` ``, `[[Note]]`, `[text](https://…)`, `#tag`, `$x^2$`, `![[image.png]]` (images show at most 320 px wide unless a width is given).
+- Inline Markdown works: `**bold**`, `*italic*`, `~~strike~~`, `==highlight==`, `` `code` ``, `[[Note]]`, `[text](https://…)`, `#tag`, `$x^2$`, `![[image.png]]` (images show at most 320 px wide unless a width is given: `![[image.png\|500]]`, with the pipe escaped).
 - Colored highlight (Obsidian's own): a color emoji right after the opening `==`: `==🔴urgent==` (🔴 🟠 🟡 🟢 🔵 🟣).
 - Text color on part of a cell: `<span style="color:#e03e3e">text</span>`. Highlighter color: `<mark style="background:#ffd43b">text</mark>`. Any hex (3 to 8 digits), color name or `rgb()`/`rgba()` works here. Both may wrap other formatting. Close every tag on the same line; when a colored span spans a `<br>`, close it before the `<br>` and reopen it after.
 - Underline: `<u>text</u>`.
