@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.54.0",
+  "date": "2026-12-14",
+  "zh": "### 新增\n- 拖动调整格子里图片的大小（B 站用户反馈）：鼠标移到图片上，按住右下角的小方块左右拖；手机、平板上点一下图片就出现，再点一下进入编辑。宽度写进图片链接（`![[图.png\\|200]]`），不装插件也有效，⌘Z / Ctrl+Z 一步撤回，双击小方块恢复默认大小。网络图片也可以。\n\n### 改进\n- 图片链接里写了宽度的（比如 `![[图.png\\|500]]`），格子里按写的宽度显示，不再最宽只到 320 像素；拖过宽度的列里，图片最宽到格子边。\n\n### 修复\n- 手机、平板上点格子里的图片，刚进编辑就退了出来。",
+  "en": "### Added\n- Drag to resize images in cells (Bilibili feedback): hover an image and drag the small square at its bottom-right corner. On phones and tablets, tap the image to show the square, and tap again to edit the cell. The width is saved in the image link (`![[image.png\\|200]]`), so it works without the plugin too. Undo takes one step, and double-clicking the square resets the size. Web images work as well.\n\n### Changed\n- Images with a width in their link (such as `![[image.png\\|500]]`) now show at that width in cells instead of stopping at 320 px. In columns with a set width, images go up to the edge of the cell.\n\n### Fixed\n- On phones and tablets, tapping an image in a cell started editing and dropped out of it right away."
+ },
+ {
   "version": "0.53.0",
   "date": "2026-12-13",
   "zh": "### 新增\n- 插入行、列时可以输入数字（群友反馈）：右键菜单和行列手柄的菜单里，「在上方 / 下方插入行」「在左侧 / 右侧插入列」右边多了一个数字框，写 10 就一次插 10 行。不改数字直接点，和以前一样。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-11",
   "zh": "### 改进\n- 粘贴带图片、带合并单元格的表格（GitHub #36）：从 Excel、飞书、网页复制的表格，图片不再丢——网上的图写成 `![](网址)`，嵌在网页里或电脑上的图存成附件（装了 gogoga Image 时按它的命名和压缩设置存）；原表里合并的单元格贴过来也是合并的。粘进已有表格、在正文里粘成新表格都一样。",
   "en": "### Improved\n- Pasting tables with images and merged cells (GitHub #36): tables copied from Excel, Feishu or web pages keep their images — web images become `![](url)`, and images embedded in the page or stored on your computer are saved as attachments (using gogoga Image's naming and compression when it is installed). Merged cells in the source stay merged. Works both when pasting into a table and when pasting a new table into a note."
- },
- {
-  "version": "0.49.0",
-  "date": "2026-12-11",
-  "zh": "### 新增\n- 表格里也能用「插入脚注」了（GitHub #27）：选中格子后执行这条命令（命令面板、你设的快捷键、手机工具栏都行），`[^1]` 插进这一格——正在编辑就插在光标处，否则插在上次编辑时光标停的位置。脚注定义自动补在笔记最后，并弹出脚注浮窗，直接接着写定义，和正文里一样。\n\n### 改进\n- 表格里的脚注悬停时，弹出的是 Obsidian 自己的脚注浮窗（GitHub #27）：字号和正文脚注一样偏小，点进去就能直接改脚注定义，编辑和阅读视图都可以。行内脚注 `^[…]` 仍是只看的浮窗，字号也改成一样。\n\n### 修复\n- 导出 PDF 后，表格里的脚注能跳到文末的脚注，文末的 ↩ 也能跳回表格（GitHub #27）。以前只有正文里的脚注能互相跳。",
-  "en": "### Added\n- \"Insert footnote\" now works inside tables (GitHub #27): with a cell selected, run the command (command palette, your hotkey, or the mobile toolbar) and `[^1]` goes into the cell — at the cursor while editing, otherwise where the cursor was when you stopped editing. The definition is added at the end of the note and the footnote popup opens so you can type it right away, just like in the note body.\n\n### Changed\n- Hovering a footnote in a table now opens Obsidian's own footnote popup (GitHub #27): the text is the same smaller size, and you can click into it to edit the footnote's definition, in both editing and reading view. Inline footnotes `^[…]` keep the read-only popup, now at the same size.\n\n### Fixed\n- In PDFs exported from a note, footnotes in tables now link to the footnote at the end, and its ↩ links back to the table (GitHub #27). Previously only footnotes in the note body linked both ways."
  }
 ];
