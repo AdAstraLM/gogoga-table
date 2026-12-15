@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- Tables without a header (suggested by ZhangLe_1949101 on Bilibili): pick 0 under **Header rows** in the table menu and the first row is drawn as an ordinary row, without bold text, tint or sticking to the top. You can insert rows above it, delete it and drag it, and sorting, totals and fill include it. Calculated columns refer to columns by letter (`{A}`, `{B}`), and formulas are rewritten when you switch. A table without a header can't be folded. Markdown always treats the first row as the header, so it still shows as one without the plugin.
+
 ## [0.54.0] - 2026-12-14
 
 ### Added
