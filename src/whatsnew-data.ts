@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.55.0",
+  "date": "2026-12-15",
+  "zh": "### 新增\n- 表格可以不要表头（B 站 ZhangLe_1949101 建议）：表格左上角菜单「表头行数」选 0，第一行就画成普通的行，不加粗、没有底色，也不吸顶。第一行能在上面插行、删掉、拖动，排序、合计、下拉填充都算上它；计算列改按列号引用（`{A}`、`{B}`），切换表头时公式自动跟着改。没有表头时不能折叠表格。Markdown 规定第一行是表头，所以没装插件时它还是显示成表头。",
+  "en": "### Added\n- Tables without a header (suggested by ZhangLe_1949101 on Bilibili): pick 0 under **Header rows** in the table menu and the first row is drawn as an ordinary row, without bold text, tint or sticking to the top. You can insert rows above it, delete it and drag it, and sorting, totals and fill include it. Calculated columns refer to columns by letter (`{A}`, `{B}`), and formulas are rewritten when you switch. A table without a header can't be folded. Markdown always treats the first row as the header, so it still shows as one without the plugin."
+ },
+ {
   "version": "0.54.0",
   "date": "2026-12-14",
   "zh": "### 新增\n- 拖动调整格子里图片的大小（B 站用户反馈）：鼠标移到图片上，按住右下角的小方块左右拖；手机、平板上点一下图片就出现，再点一下进入编辑。宽度写进图片链接（`![[图.png\\|200]]`），不装插件也有效，⌘Z / Ctrl+Z 一步撤回，双击小方块恢复默认大小。网络图片也可以。\n\n### 改进\n- 图片链接里写了宽度的（比如 `![[图.png\\|500]]`），格子里按写的宽度显示，不再最宽只到 320 像素；拖过宽度的列里，图片最宽到格子边。\n\n### 修复\n- 手机、平板上点格子里的图片，刚进编辑就退了出来。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-12",
   "zh": "### 修复\n- 窄屏上「列宽按比例缩放」把日期列压得比日期还窄，日期伸进右边的格子（手机竖屏最明显）：日期这类不换行的列现在至少留够放下内容的宽度，其余列再按比例分。",
   "en": "### Fixed\n- On narrow screens, \"Scale column widths to fit\" squeezed date columns narrower than the dates, so the dates ran into the next cell (most visible on phones in portrait). Columns that don't wrap, like dates, now keep enough width for their content; the other columns share the rest proportionally."
- },
- {
-  "version": "0.50.0",
-  "date": "2026-12-11",
-  "zh": "### 改进\n- 粘贴带图片、带合并单元格的表格（GitHub #36）：从 Excel、飞书、网页复制的表格，图片不再丢——网上的图写成 `![](网址)`，嵌在网页里或电脑上的图存成附件（装了 gogoga Image 时按它的命名和压缩设置存）；原表里合并的单元格贴过来也是合并的。粘进已有表格、在正文里粘成新表格都一样。",
-  "en": "### Improved\n- Pasting tables with images and merged cells (GitHub #36): tables copied from Excel, Feishu or web pages keep their images — web images become `![](url)`, and images embedded in the page or stored on your computer are saved as attachments (using gogoga Image's naming and compression when it is installed). Merged cells in the source stay merged. Works both when pasting into a table and when pasting a new table into a note."
  }
 ];
