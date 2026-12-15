@@ -278,9 +278,9 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
     {
       key: "preset",
       name: zh ? "样式" : "Style",
-      desc: zh ? "「跟随主题」：表头底色、文字颜色、表头下的线和边框用主题（或 CSS 片段、Style Settings）给 Obsidian 表格设的样式。" : "Follow theme: the header background, text color, the line under the header and the borders come from what your theme (or a CSS snippet, or Style Settings) sets for Obsidian tables.",
+      desc: zh ? "网格：横竖线都有。极简：只有横线。三线表：顶线、表头下的线、底线。无边框：一条线都没有，适合多栏排版，编辑时鼠标移上去显示淡淡的虚线。主题：表头底色、文字颜色、表头下的线和边框用主题（或 CSS 片段、Style Settings）给 Obsidian 表格设的样式。单张表可以在表格左上角菜单里另选。" : "Grid: lines between all cells. Minimal: horizontal lines only. 3-line: top rule, a rule under the header, bottom rule. None: no lines at all, handy for side-by-side columns; faint dashed lines show while you hover to edit. Theme: the header background, text color and lines come from what your theme (or a CSS snippet, or Style Settings) sets for Obsidian tables. Pick a different one for a single table from its table menu.",
       type: "dropdown",
-      options: zh ? { default: "默认", minimal: "极简线", academic: "三线表", theme: "跟随主题" } : { default: "Default", minimal: "Minimal", academic: "Three-line", theme: "Follow theme" },
+      options: zh ? { default: "网格", minimal: "极简", academic: "三线表", borderless: "无边框", theme: "主题" } : { default: "Grid", minimal: "Minimal", academic: "3-line", borderless: "None", theme: "Theme" },
     },
     {
       key: "zebra",
