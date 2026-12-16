@@ -2938,6 +2938,22 @@ export class TableEditor {
       }
       if (target.closest(".ggt-cell") && !this.editing) this.startEdit(true);
     });
+    // 只读的表（阅读视图、脑图里只读的节点表格等）单击格子里的图片：看大图，带这张表的图片组。
+    // 单击在只读时没有别的用途；拦住冒泡，阅读视图里 Obsidian 自带的看图不再叠一层。包在链接里的图按链接走；
+    // 按下后拖动过的不算（拖画布、拖选文字从图片上开始）
+    let down: { x: number; y: number } | null = null;
+    this.on(this.tableEl, "pointerdown", (ev) => {
+      down = { x: ev.clientX, y: ev.clientY };
+    });
+    this.on(this.tableEl, "click", (ev) => {
+      if (!this.host.readonly || ev.button !== 0) return;
+      const target = ev.target as HTMLElement;
+      const img = target.closest(".ggt-cell") ? target.closest<HTMLImageElement>(".ggt-content img") : null;
+      if (!img || img.closest("a") || (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.openLightbox(img);
+    });
     // 右键格子里的图片、双链：弹出 Obsidian 原生的菜单（只读的表也弹，只是不能从格子里删图）
     this.on(this.tableEl, "contextmenu", (ev) => {
       const target = ev.target as HTMLElement;
