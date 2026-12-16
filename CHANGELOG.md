@@ -4,6 +4,12 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- You couldn't add text above a table on the first line of a note: pressing ↑ in the header row now adds an empty line above the table and puts the cursor there.
+
+### Improved
+- Deleting a table is easier: press Backspace at the start of the line below a table (or Delete at the end of the line above) to select the whole table, shown with a red frame; press it again to delete the table (⌘Z undoes). This used to join that line into the table and break it. With all cells selected, Backspace first clears them; pressing it again on an empty table deletes it.
+
 ## [0.56.0] - 2026-12-15
 
 ### Added

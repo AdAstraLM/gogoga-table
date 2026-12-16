@@ -6,7 +6,7 @@
  */
 
 import { EditorSelection, EditorState, type Extension, Prec, RangeSetBuilder, StateEffect, StateField, type Text, Transaction, type TransactionSpec } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
+import { Decoration, type DecorationSet, EditorView, keymap, WidgetType } from "@codemirror/view";
 import { redo, undo } from "@codemirror/commands";
 import { Component, editorInfoField, editorLivePreviewField } from "obsidian";
 import { blankLine, blockTable, findTables, linePrefix, type TableBlock, writeBlock } from "../core/find";
@@ -540,6 +540,14 @@ function leave(view: EditorView, dom: HTMLElement, where: "above" | "below" | "e
   const at = blockAt(view, dom);
   if (!at) return;
   const doc = view.state.doc;
+  // 表格在笔记第一行：上面没有地方放光标（会落回表格里，B 站反馈「顶行的表格上面加不了字」），
+  // 和 Notion、飞书一样在上面补一行，光标放进去；⌘Z 能撤回。补两个换行：Markdown 规定表格上面要空一行，
+  // 只补一个的话一打字 Obsidian 也会自己再补一个
+  if (where === "above" && at.from === 0) {
+    writeDoc(view, { changes: { from: 0, insert: "\n\n" }, selection: { anchor: 0 }, scrollIntoView: true, userEvent: "input.table" });
+    view.focus();
+    return;
+  }
   const pos = where === "above" ? Math.max(0, at.from - 1) : Math.min(doc.length, at.to + 1);
   // Esc 出来：callout 里的表格下面已经出了 callout 时，放到表格上面一行（往下走出来就是离开 callout，照旧）
   const stay = where === "escape" ? stayInCallout(doc, at.from, pos, !!at.block.callout) : null;
@@ -829,7 +837,43 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
   const capAlign = EditorView.updateListener.of((u) => {
     if (factory.enabled() && (u.docChanged || u.geometryChanged || u.viewportChanged)) queueAlign(u.view.contentDOM);
   });
-  return [field, keepCursorOut, blockReformat, revealListener, rowListener, nativeCellListener, captionSync, capInsetField, capAlign];
+  /**
+   * 表格下一行的行首按 Backspace：编辑器默认会把这一行接到表格最后一行（或注释）后面，改坏表格。
+   * 改成像 Notion 删块：先把整张表选中（标红），再按一次 Backspace 删表（B 站反馈「删除表格蛮麻烦」）
+   */
+  /** 光标在表格下一行行首按 Backspace、上一行行尾按 Delete：选中整张表（标红），再按一次删表 */
+  const selectTableBeside = (view: EditorView, back: boolean): boolean => {
+    if (!factory.enabled() || !view.state.field(editorLivePreviewField, false)) return false;
+    const sel = view.state.selection;
+    if (sel.ranges.length !== 1 || !sel.main.empty) return false;
+    const doc = view.state.doc;
+    const line = doc.lineAt(sel.main.head);
+    if (sel.main.head !== (back ? line.from : line.to)) return false;
+    // 行号 0 起：Backspace 找结束在这一行前面的表格（stop 是表格块后面那一行），Delete 找从下一行开始的
+    const n = line.number - 1;
+    const block = findTables(docLines(doc), { quotes: true }).find((b) => (back ? b.stop === n : b.start === n + 1));
+    if (!block) return false;
+    const tableFrom = doc.line(block.start + 1).from;
+    for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".ggt-lp"))) {
+      const at = blockAt(view, el);
+      if (!at || at.from !== tableFrom) continue;
+      (el as HTMLElement & { ggtEditor?: TableEditor }).ggtEditor?.selectWhole(true);
+      return true;
+    }
+    // 表格还没画出来：也别让默认的删除把这一行和表格接到一起、改坏表格
+    return true;
+  };
+  /**
+   * 编辑器默认会把表格下一行接到表格最后一行（或注释）后面、把上一行接上表头，改坏表格。
+   * 改成像 Notion 删块：先选中整张表，再按一次删表（B 站反馈「删除表格蛮麻烦」）
+   */
+  const deleteBeside = Prec.highest(
+    keymap.of([
+      { key: "Backspace", run: (view) => selectTableBeside(view, true) },
+      { key: "Delete", run: (view) => selectTableBeside(view, false) },
+    ]),
+  );
+  return [field, keepCursorOut, blockReformat, revealListener, rowListener, nativeCellListener, captionSync, capInsetField, capAlign, deleteBeside];
 }
 
 /** 文档里 [from, to] 这几行当成一张表解析，连同每行前面的缩进和 >（解析不了返回 null） */
