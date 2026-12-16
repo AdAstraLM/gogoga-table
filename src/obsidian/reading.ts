@@ -286,15 +286,18 @@ function fitWidths(root: HTMLElement, full: boolean): void {
   const tableEl = root.querySelector<HTMLTableElement>("table.ggt-table");
   const cols = tableEl ? Array.from(tableEl.querySelectorAll<HTMLElement>("colgroup > col")) : [];
   if (!tableEl || !cols.length) return;
+  // 隐藏的列（不画）当 0 宽
+  const hidden = cols.map((col) => col.classList.contains("ggt-hidden-col"));
   const widths = cols.map((_, c) => {
     let w = 0;
+    if (hidden[c]) return 0;
     tableEl.querySelectorAll<HTMLTableCellElement>(`.ggt-cell[data-c="${c}"]`).forEach((cell) => {
       if (cell.colSpan === 1) w = Math.max(w, cell.getBoundingClientRect().width);
     });
     return w;
   });
   const total = widths.reduce((a, b) => a + b, 0);
-  if (!total || widths.some((w) => !w)) return;
+  if (!total || widths.some((w, c) => !w && !hidden[c])) return;
   applyFit(tableEl, cols, widths, total, full);
 }
 
@@ -539,9 +542,12 @@ function fitStoredWidths(root: HTMLElement, stored: (number | null)[], full: boo
   const tableEl = root.querySelector<HTMLTableElement>("table.ggt-table");
   const cols = tableEl ? Array.from(tableEl.querySelectorAll<HTMLElement>("colgroup > col")) : [];
   if (!tableEl || !cols.length) return;
-  const set = stored.filter((w): w is number => !!w && w > 0);
+  const hidden = cols.map((col) => col.classList.contains("ggt-hidden-col"));
+  const set = stored.filter((w, c): w is number => !!w && w > 0 && !hidden[c]);
+  if (!set.length) return;
   const avg = set.reduce((a, b) => a + b, 0) / set.length;
-  const widths = cols.map((_, c) => stored[c] || avg);
+  // 隐藏的列不占宽度
+  const widths = cols.map((_, c) => (hidden[c] ? 0 : stored[c] || avg));
   const total = widths.reduce((a, b) => a + b, 0);
   applyFit(tableEl, cols, widths, total, full);
 }
