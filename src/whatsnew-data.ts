@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.57.0",
+  "date": "2026-12-16",
+  "zh": "### 修复\n- 表格在笔记第一行时上面加不了字（B 站反馈）：在表头按 ↑ 会在表格上面补一行，光标放进去，接着打字就行。\n\n### 改进\n- 删表格更顺手（B 站反馈）：在表格下一行的行首按 Backspace（或上一行行尾按 Delete），整张表先被选中、标成红框，再按一次就删掉，⌘Z 能撤回。以前这样按会把那一行接进表格，把表格改坏。全选格子按 Backspace 先清空，格子都空了再按一次也会删表。",
+  "en": "### Fixed\n- You couldn't add text above a table on the first line of a note: pressing ↑ in the header row now adds a line above the table and puts the cursor there.\n\n### Improved\n- Deleting a table is easier: press Backspace at the start of the line below a table (or Delete at the end of the line above) to select the whole table, shown with a red frame; press it again to delete the table (⌘Z undoes). This used to join that line into the table and break it. With all cells selected, Backspace first clears them; pressing it again on an empty table deletes it."
+ },
+ {
   "version": "0.56.0",
   "date": "2026-12-15",
   "zh": "### 新增\n- 「无边框」样式（B 站 韦师傅乾坤面建议，用表格做多栏排版）：一条线都没有，表头照样加粗、有底色，斑马纹也能加。能编辑的表鼠标移上去或正在编辑时显示淡淡的虚线，表格不会跳；阅读视图、导出 PDF 里没有线。在表格左上角菜单或设置的「样式」里选。\n\n### 改进\n- 表格左上角菜单整理了一遍：样式、行距、文字大小、对齐、列宽、表头行数都排成一排按钮，名字在左边对成一列，菜单矮了一截；斑马纹、折叠表格、标题列、冻结、锁定列宽这些开关放在一起，都是打勾的行。\n- 样式改名：网格（原来的「默认」）、极简、三线表、无边框、主题（原来的「跟随主题」），鼠标停上去有一句说明。已有的表不受影响。\n- 样式、行距里去掉了「跟随设置」：设置里选的那个按钮右上角有个小圆点，点它这张表就跟着设置走；选别的才写进这张表。\n- 列宽变成三选一：自动（没设列宽，按内容排）、平均、撑满，现在是哪种就亮哪个；自己拖过列宽时三个都不亮。「锁定列宽」挪到开关那组。\n\n### 修复\n- 菜单里的按钮鼠标停上去冒出两个一样的提示。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-12",
   "zh": "### 新增\n- 样式加「跟随主题」（#37）：表头底色、表头文字颜色和字重、表头下面那条线、边框都用主题（或 CSS 片段、Style Settings）给 Obsidian 表格设的样式，比如主题强调色表头加一道深色线。设置里的「样式」和单张表的表格菜单都能选；主题没设这些时和 Obsidian 自己的表格一样。",
   "en": "### Added\n- A \"Follow theme\" style (#37): the header background, header text color and weight, the line under the header and the borders come from what your theme (or a CSS snippet, or Style Settings) sets for Obsidian tables, such as an accent-colored header with a dark line under it. Pick it under Style in settings or from a single table's menu; when the theme sets none of these, tables look like Obsidian's own."
- },
- {
-  "version": "0.50.2",
-  "date": "2026-12-12",
-  "zh": "### 修复\n- 格子里一整行只有 `#`、`-`、`*`、`+`、`>`、`1.`、`---` 这类符号时显示不出来（成了空标题、只剩圆点的列表、空引用或分隔线）：现在和 Obsidian 自己的表格一样原样显示。只改显示，笔记里不加转义。",
-  "en": "### Fixed\n- A cell line holding only `#`, `-`, `*`, `+`, `>`, `1.`, `---` and the like showed up blank (an empty heading, a bare bullet, an empty quote or a rule). It now shows the characters as typed, like Obsidian's own tables. Display only; nothing is escaped in your notes."
  }
 ];
