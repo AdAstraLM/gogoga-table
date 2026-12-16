@@ -4955,9 +4955,13 @@ export class TableEditor {
 
   /**
    * 看大图：能缩放、拖动，点空白处或按 Esc 关掉（见 core/image-viewer.ts）。
-   * all 是同一组的图（默认这张表格子里的所有图，按格子顺序）：←/→、两边的箭头、左右滑切换
+   * all 是同一组的图（默认这张表看得见的格子里的图，按格子顺序；隐藏的列不画格子，搜索筛掉、折叠起来的行
+   * 格子还在但 display:none，不算进去）：←/→、两边的箭头、左右滑切换
    */
-  private openLightbox(img: HTMLImageElement, all = [...this.root.querySelectorAll<HTMLImageElement>(".ggt-cell img")]): void {
+  private openLightbox(
+    img: HTMLImageElement,
+    all = [...this.root.querySelectorAll<HTMLImageElement>(".ggt-cell img")].filter((x) => x === img || x.getClientRects().length > 0),
+  ): void {
     if (this.root.ownerDocument.querySelector(".ggt-lightbox")) return;
     const gallery = { items: all.map((x) => ({ src: x.dataset.full || x.currentSrc || x.src, alt: x.alt })), index: Math.max(0, all.indexOf(img)) };
     openImageViewer(img, "ggt-lightbox", t("closeImage"), undefined, gallery);
