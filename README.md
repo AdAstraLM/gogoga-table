@@ -117,6 +117,7 @@ Every feature is described in detail below; open a category to read it.
 - **Full screen**: hover a table and click the expand button in its top-right corner (or choose **View full screen**, the first item in the table menu) to open the table in a dialog nearly as large as the window (full screen on phones), free of the note's line width, so wide tables no longer need sideways scrolling. You can still edit it there (tables that are read-only in reading view stay read-only), and changes are written straight back to the note. Press Esc (it first leaves a cell you're editing), click × in the top-right corner or click outside the dialog to close.
 - **Fold a table**: a folded table shows only its header and a "▸ Show N rows" bar, and stays folded when you reopen the note; click the bar to unfold. In Reading view, unfolding only opens it there and doesn't change the file.
 - **Long and wide tables**: the header sticks to the top as you scroll down, and a soft shadow on either side shows when a wide table can scroll sideways; when a long, wide table's own scrollbar is below the screen, a horizontal scrollbar floats at the bottom of the view so you don't have to scroll to the end first, and middle-click autoscroll works. Drag a column wider than the page and the table keeps that width and scrolls sideways, even with **Scale column widths to fit** on; drag it back within the page, or use Fit to page width, and it scales again.
+- **Fit to page width** (the **Fit** button in the table menu's column width row): the table always fills the page, scaling its columns proportionally on a bigger monitor, with a sidebar opened or closed, and on tablets and phones. Dragging a column border keeps the total width and only moves width between the two columns beside it (dragging the rightmost border changes the table's width and stops fitting); double-clicking a border and **Set column width…** keep the total too. Tables with too many columns to fit still scroll sideways. **Auto**, **Even** and locking column widths stop fitting. Notes still store pixel widths, so older versions and Obsidian without the plugin show the same layout.
 - **Search**: when Find in file, global search or Omnisearch jumps into a table, the match in the cell gets an outline and is scrolled into view; a folded table unfolds right there.
 
 </details>
@@ -137,7 +138,7 @@ Every feature is described in detail below; open a category to read it.
 - **Zebra stripes**: shade every other row. It's separate from the style, so any style can have it; turn it on or off for a single table from its table menu.
 - **Cell side padding**: how far text sits from a cell's left and right borders: 4, 6, 8 or 10 (default 10); Compact tables use at most 8.
 - **Row spacing**: Comfortable, Compact.
-- **Tables fill the page width** (off by default): tables whose column widths you haven't set stretch to the page width; display only.
+- **Tables fill the page width** (off by default): tables whose column widths you haven't set stretch to the page width; display only. Dragging or setting a column width on such a table makes it a Fit to page width table, so it keeps filling the page.
 - **Center tables** (off by default): tables narrower than the page sit in the middle of it, in Reading view and Live Preview. Wider tables (which scroll sideways) and tables that fill the page width stay as they are; display only.
 - **Bold header text** (on by default): turn off for regular-weight header rows and header column; the background stays.
 - **Table style over theme** (on by default): themes like OnePage, Minimal, Blue Topaz, Border and phycat restyle table borders, header backgrounds and text colors with !important; on, tables keep this plugin's look, off, the theme's table style wins.
@@ -184,6 +185,7 @@ What the keys in the comment mean:
 | `style` / `density` | This table's own style and row spacing; follows the settings when absent |
 | `fs` / `fz` | Text size multiplier for the whole table / for a cell |
 | `wide` | `1`: a table dragged wider than the page that scrolls sideways |
+| `fit` | `1`: fit to page width; `w` is used as proportions and scaled to fill the page (it holds pixels for the page width when it was written) |
 | `fold` | `1`: folded |
 
 Entries with the wrong type or an unknown color name are ignored; unknown keys are kept as they are. For each key's values, examples, and how rich text inside cells is stored, see [skills/gogoga-table/SKILL.md](skills/gogoga-table/SKILL.md), which you can also hand to an AI assistant to write tables for you.

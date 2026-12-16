@@ -416,6 +416,8 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
       return {
         // 卡片视图（#33）：笔记里的表格都认注释里的 view
         cards: true,
+        // 撑满的表（fit:1）按正文宽度铺满：正文、阅读视图的外层宽度不随表格变
+        fill: true,
         renderMarkdown: (el, md) => MarkdownRenderer.render(app, withFootnotes(app, sourcePath, md), el, sourcePath, owner),
         openFootnote: (n, id) => {
           hideFootnote();

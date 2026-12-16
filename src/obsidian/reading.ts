@@ -214,7 +214,7 @@ async function exportProcessor(
   const blocks = findTables(lines).filter((b) => !b.indent || lines[b.start - 1]?.trim() === "");
   const promises = (ctx as MarkdownPostProcessorContext & { promises?: Promise<unknown>[] }).promises;
   const local: Promise<unknown>[] = [];
-  const sized: TableEditor[] = [];
+  const sized: [TableEditor, boolean][] = [];
   // 先全部对一遍再换：strict（别的插件的渲染）时有一张对不上就整篇都不换，免得把片段里的表套错
   const pairs: [HTMLTableElement, Table, number][] = [];
   const noted = new Set<number>();
@@ -269,20 +269,20 @@ async function exportProcessor(
     if (table.meta.w?.some((w) => w)) {
       // 页面外的渲染量不出宽度，而且 Export Image 是把渲染结果复制一份去截图（复制件上没有我们的脚本）：
       // 直接按存着的列宽换成百分比写进去，复制过去也能缩到页面宽
-      if (strict) fitStoredWidths(editor.root, table.meta.w);
-      else sized.push(editor);
+      if (strict) fitStoredWidths(editor.root, table.meta.w, table.meta.fit === 1);
+      else sized.push([editor, table.meta.fit === 1]);
     }
   }
   if (!sized.length) return;
   await Promise.all(local);
-  for (const editor of sized) fitWidths(editor.root);
+  for (const [editor, full] of sized) fitWidths(editor.root, full);
 }
 
 /**
  * 设了列宽的表格：列宽加起来可能比纸宽（列宽在编辑器里是按像素定的，屏幕上能横向滚动，纸上不行）。
  * 量出每列现在的宽度，换成百分比，表格宽度取「原来的总宽」和「页面宽」里小的那个，各列按比例缩
  */
-function fitWidths(root: HTMLElement): void {
+function fitWidths(root: HTMLElement, full: boolean): void {
   const tableEl = root.querySelector<HTMLTableElement>("table.ggt-table");
   const cols = tableEl ? Array.from(tableEl.querySelectorAll<HTMLElement>("colgroup > col")) : [];
   if (!tableEl || !cols.length) return;
@@ -295,13 +295,16 @@ function fitWidths(root: HTMLElement): void {
   });
   const total = widths.reduce((a, b) => a + b, 0);
   if (!total || widths.some((w) => !w)) return;
-  applyFit(tableEl, cols, widths, total);
+  applyFit(tableEl, cols, widths, total, full);
 }
 
-/** 各列按比例的宽度、表格总宽写成 CSS 变量，加 ggt-fitted 类：样式里换成固定布局，表格宽度取总宽和页面宽里小的（styles.css） */
-function applyFit(tableEl: HTMLElement, cols: HTMLElement[], widths: number[], total: number): void {
+/**
+ * 各列按比例的宽度、表格总宽写成 CSS 变量，加 ggt-fitted 类：样式里换成固定布局，表格宽度取总宽和页面宽里小的（styles.css）。
+ * 撑满的表（fit:1）表格宽度就是页面宽
+ */
+function applyFit(tableEl: HTMLElement, cols: HTMLElement[], widths: number[], total: number, full: boolean): void {
   cols.forEach((col, c) => col.setCssProps({ "--ggt-fit-col": `${((widths[c] / total) * 100).toFixed(3)}%` }));
-  tableEl.setCssProps({ "--ggt-fit-w": `${Math.ceil(total)}px` });
+  tableEl.setCssProps({ "--ggt-fit-w": full ? "100%" : `${Math.ceil(total)}px` });
   tableEl.addClass("ggt-fitted");
 }
 
@@ -532,7 +535,7 @@ async function patchOffPage(app: App, host: HTMLElement, ctx: MarkdownPostProces
 }
 
 /** 按存着的列宽（像素，没拖过的列是 0）换成百分比：没拖过的列按拖过的平均宽度算；表格宽度取总宽和页面宽里小的 */
-function fitStoredWidths(root: HTMLElement, stored: (number | null)[]): void {
+function fitStoredWidths(root: HTMLElement, stored: (number | null)[], full: boolean): void {
   const tableEl = root.querySelector<HTMLTableElement>("table.ggt-table");
   const cols = tableEl ? Array.from(tableEl.querySelectorAll<HTMLElement>("colgroup > col")) : [];
   if (!tableEl || !cols.length) return;
@@ -540,7 +543,7 @@ function fitStoredWidths(root: HTMLElement, stored: (number | null)[]): void {
   const avg = set.reduce((a, b) => a + b, 0) / set.length;
   const widths = cols.map((_, c) => stored[c] || avg);
   const total = widths.reduce((a, b) => a + b, 0);
-  applyFit(tableEl, cols, widths, total);
+  applyFit(tableEl, cols, widths, total, full);
 }
 
 /** 阅读视图里接管了的表格：外层 → 编辑器。表格下面的注释那一段单独重画时，按它找上面那张表（refreshAbove） */

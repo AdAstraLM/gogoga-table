@@ -333,8 +333,8 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
       key: "fullWidth",
       name: zh ? "表格默认撑满页面宽度" : "Tables fill the page width",
       desc: zh
-        ? "没拖过列宽的表格铺满正文宽度，各列按内容多少分；拖过列宽的表格还按设的宽度。只改显示，不往笔记里写东西。单张表也可以用表格左上角菜单里的「撑满页面宽度」。"
-        : "Tables whose column widths you haven't set stretch to the page width, with columns sized by their content; tables with set widths keep them. Display only — nothing is written to your notes. For a single table you can also use Fit to page width in its table menu.",
+        ? "没拖过列宽的表格铺满正文宽度，各列按内容多少分；拖过列宽的表格还按设的宽度。只改显示，不往笔记里写东西。在铺满的表格上拖列宽，会记成「撑满页面宽度」的表，继续铺满。单张表也可以用表格左上角菜单里的「撑满页面宽度」。"
+        : "Tables whose column widths you haven't set stretch to the page width, with columns sized by their content; tables with set widths keep them. Display only — nothing is written to your notes. Dragging a column border on such a table makes it a Fit to page width table, so it keeps filling the page. For a single table you can also use Fit to page width in its table menu.",
       type: "toggle",
     },
     {
@@ -382,8 +382,8 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
       key: "fitCols",
       name: zh ? "列宽按比例缩放" : "Scale column widths to fit",
       desc: zh
-        ? "拖过列宽的表格比正文宽时（比如打开了侧栏），各列按比例缩小到正好放下，不出横向滚动条；正文变宽后恢复原来的宽度。只改显示，笔记里还是原来的列宽。列太多、缩到很窄时照样横向滚动。"
-        : "When a table with set column widths is wider than the page (say, with a sidebar open), its columns shrink proportionally to fit instead of scrolling sideways, and grow back when there's room. Display only — your notes keep the original widths. Tables with too many columns still scroll.",
+        ? "拖过列宽的表格比正文宽时（比如打开了侧栏），各列按比例缩小到正好放下，不出横向滚动条；正文变宽后恢复原来的宽度。只改显示，笔记里还是原来的列宽。列太多、缩到很窄时照样横向滚动。点过「撑满页面宽度」的表格不管这一项，一直按比例放大缩小铺满。"
+        : "When a table with set column widths is wider than the page (say, with a sidebar open), its columns shrink proportionally to fit instead of scrolling sideways, and grow back when there's room. Display only — your notes keep the original widths. Tables with too many columns still scroll. Tables set to Fit to page width ignore this and always scale to fill the page.",
       type: "toggle",
     },
     {

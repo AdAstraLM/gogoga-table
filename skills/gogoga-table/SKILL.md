@@ -73,6 +73,7 @@ Per-column keys are arrays indexed by column (index 0 = column A); use `null` fo
 | `fs` | number | Text size of the whole table as a multiplier, 0.5 to 3 (`1` is normal and is dropped). The menu uses 0.75, 0.85, 1, 1.15, 1.3 | `"fs":0.85` |
 | `fz` | per cell | Text size multiplier of a cell, 0.5 to 3; multiplied with `fs` | `"fz":{"A1":1.3}` |
 | `wide` | `1` | The table is meant to be wider than the page and scroll sideways; "Scale column widths to fit" leaves it alone | `"wide":1` |
+| `fit` | `1` | "Fit to page width": `w` is only used as proportions and the table is scaled up or down to fill the page width (wide screens, side panels, phones). `w` still holds pixels for the page width at the time, so older versions show the same layout. Set by the Fit button or by dragging; "Auto", "Even" and locking remove it | `"fit":1` |
 | `fold` | `1` | Folded: only the header rows and a "Show N rows" bar are shown until the reader unfolds it. Needs at least one row below the header | `"fold":1` |
 | `lock` | `1` | Column widths are locked (for templates): dragging and menus can't change them | `"lock":1` |
 | `ty` | per column | Column type, see [Column types](#column-types); `null` for ordinary columns | `"ty":[null,{"t":"date"},{"t":"bar"}]` |
