@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.58.0",
+  "date": "2026-12-16",
+  "zh": "### 改进\n- 点过「撑满」（表格菜单里的列宽）的表格会一直跟着页面宽度铺满（微信群反馈）：换大屏、开关侧栏时各列一起放大缩小，不再停在原来的像素宽度、缩在左边。表格注释里会记一个 `\"fit\":1`；像素列宽照样存着，旧版本、别的设备打开还和以前一样。没点过撑满的表格不受影响。\n- 撑满的表格拖列宽时表格还是铺满：只在这条线两边的两列之间挪。拖最右边那条线是改整张表的宽度，会取消撑满。双击列边让这一列按内容定宽，别的列分剩下的；「设置列宽…」也保持总宽不变。\n- 列宽选「自动」「平均」或者锁定列宽，会取消撑满。设置里开着「表格默认撑满页面宽度」时，拖还没设过列宽的表格，也会保持撑满。",
+  "en": "### Improved\n- Tables set to **Fit** (under Widths in the table menu) now keep filling the page when it gets wider or narrower (group chat feedback): on a bigger screen, or when you open or close the sidebars, the columns grow or shrink together instead of staying at their old pixel widths. The table remembers this in its comment (`\"fit\":1`); the pixel widths are still saved, so older versions and other devices show it as before. Tables you haven't set to Fit are unchanged.\n- Dragging a column border in a Fit table keeps the table filling the page: only the two columns next to the border change. Dragging the rightmost border sets the table's own width and turns Fit off. Double-clicking a border fits that column to its content and the other columns share the rest; **Set column width…** keeps the total width the same too.\n- Choosing **Auto** or **Even** widths, or locking column widths, turns Fit off. With **Tables fill the page width** on in settings, dragging a column in a table that has no widths yet also keeps it filling the page."
+ },
+ {
   "version": "0.57.0",
   "date": "2026-12-16",
   "zh": "### 修复\n- 表格在笔记第一行时上面加不了字（B 站反馈）：在表头按 ↑ 会在表格上面补一行，光标放进去，接着打字就行。\n\n### 改进\n- 删表格更顺手（B 站反馈）：在表格下一行的行首按 Backspace（或上一行行尾按 Delete），整张表先被选中、标成红框，再按一次就删掉，⌘Z 能撤回。以前这样按会把那一行接进表格，把表格改坏。全选格子按 Backspace 先清空，格子都空了再按一次也会删表。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-13",
   "zh": "### 修复\n- 第一列竖着合并单元格后，合并区下面几行的第二列会变粗（或换了字体），笔记里并没有加粗：主题或 CSS 片段给每行第一个格子设了样式时会这样。现在只有真正的第一列跟着这类样式走。",
   "en": "### Fixed\n- After merging cells down the first column, the next cell in the merge's lower rows could turn bold (or change font) even though the note had no formatting. This happened with themes or CSS snippets that style the first cell of each row. Only the real first column follows that style now."
- },
- {
-  "version": "0.51.0",
-  "date": "2026-12-12",
-  "zh": "### 新增\n- 样式加「跟随主题」（#37）：表头底色、表头文字颜色和字重、表头下面那条线、边框都用主题（或 CSS 片段、Style Settings）给 Obsidian 表格设的样式，比如主题强调色表头加一道深色线。设置里的「样式」和单张表的表格菜单都能选；主题没设这些时和 Obsidian 自己的表格一样。",
-  "en": "### Added\n- A \"Follow theme\" style (#37): the header background, header text color and weight, the line under the header and the borders come from what your theme (or a CSS snippet, or Style Settings) sets for Obsidian tables, such as an accent-colored header with a dark line under it. Pick it under Style in settings or from a single table's menu; when the theme sets none of these, tables look like Obsidian's own."
  }
 ];
