@@ -4201,7 +4201,8 @@ export class TableEditor {
     }
     box.className = "ggt-suggest";
     box.replaceChildren();
-    const first = multi ? -1 : 0;
+    // 状态列：编辑框里的字正好是一个选项（刚进编辑、或打完整了）时列的是全部选项，高亮它自己，Enter 保持原值；高亮第一项的话 Enter 会换掉它
+    const first = multi ? -1 : kind === "option" ? Math.max(0, items.indexOf(this.input.value.trim())) : 0;
     items.forEach((it, i) => {
       const row = box.appendChild(doc.createElement("div"));
       row.className = "ggt-suggest-item" + (i === first ? " is-active" : "");
@@ -4236,6 +4237,16 @@ export class TableEditor {
     const r = (cell ?? this.input.el).getBoundingClientRect();
     box.setAttribute("style", `left:${Math.round(r.left)}px;top:${Math.round(r.bottom + 4)}px`);
     this.suggest = { kind, start, items, index: first, el: box, multi };
+    this.scrollSuggest();
+  }
+
+  /** 列表长了能滚动：选到哪儿滚到哪儿。只滚列表自己，scrollIntoView 会连页面一起滚 */
+  private scrollSuggest(): void {
+    const sg = this.suggest;
+    const active = sg?.el.children[sg.index] as HTMLElement | undefined;
+    if (!sg || !active) return;
+    if (active.offsetTop < sg.el.scrollTop) sg.el.scrollTop = active.offsetTop;
+    else if (active.offsetTop + active.offsetHeight > sg.el.scrollTop + sg.el.clientHeight) sg.el.scrollTop = active.offsetTop + active.offsetHeight - sg.el.clientHeight;
   }
 
   /** 高亮选中的那一项；hover 是鼠标指着、但 Enter 不会选它的那一项（多选列还没用方向键挑时），样式不一样 */
@@ -4293,12 +4304,7 @@ export class TableEditor {
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
       sg.index = sg.index < 0 && ev.key === "ArrowUp" ? sg.items.length - 1 : (sg.index + (ev.key === "ArrowDown" ? 1 : -1) + sg.items.length) % sg.items.length;
       this.markSuggest();
-      // 列表长了能滚动：选到哪儿滚到哪儿。只滚列表自己，scrollIntoView 会连页面一起滚
-      const active = sg.el.children[sg.index] as HTMLElement | undefined;
-      if (active) {
-        if (active.offsetTop < sg.el.scrollTop) sg.el.scrollTop = active.offsetTop;
-        else if (active.offsetTop + active.offsetHeight > sg.el.scrollTop + sg.el.clientHeight) sg.el.scrollTop = active.offsetTop + active.offsetHeight - sg.el.clientHeight;
-      }
+      this.scrollSuggest();
       return true;
     }
     if (ev.key === "Enter" || ev.key === "Tab") {
