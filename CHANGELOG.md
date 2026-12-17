@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- After renaming or moving a note, its tables kept using the old name (group chat feedback): the full-screen view showed the old title (such as "Untitled"), footnotes in cells stopped showing as superscripts and didn't jump when clicked, and in an editable reading view, edits to cells weren't saved to the note. Tables now follow the note's current name.
+
 ## [0.59.0] - 2026-12-16
 
 ### Added

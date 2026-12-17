@@ -6,7 +6,7 @@
  * 一处都找不到说明文件在别处改过，不写，并把编辑器换回文件里现在的内容，免得两边对不上。
  */
 
-import { withFootnotes } from "./host";
+import { livePath, withFootnotes } from "./host";
 import { anchorFootnotes, footnoteIndex, type FootnoteIndex, hasFootnote } from "./footnote";
 import { type App, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownRenderer, MarkdownView, TFile } from "obsidian";
 import { blankLine, blockTable, findTables, linePrefix, type TableBlock, writeBlock } from "../core/find";
@@ -637,6 +637,8 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
     // 原文正常拿得到时同步处理（不多等一拍，免得先闪一下原生表格）
     const text = info.text || (await sectionText(app, ctx, info.text));
     if (!text) return;
+    // 写回时取笔记现在的路径：笔记改名、移动后阅读视图的表格不重建，ctx.sourcePath 还是旧的，写回会找不到文件（见 livePath）
+    const src = livePath(app, ctx.sourcePath);
     let lines = text.split("\n");
     if (mayHaveCaption(text)) markCaption(el, lines, info.lineStart);
     let blocks = findTables(lines, { quotes: true }).filter((b) => b.start >= info.lineStart && b.start <= info.lineEnd);
@@ -692,11 +694,11 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
       markWrap(child, holder);
       child.extra = (holder as HTMLElement & { ggtSplit?: HTMLElement[] }).ggtSplit ?? [];
       ctx.addChild(child);
-      const editor = new TableEditor(holder, table, anchored(factory.host(ctx.sourcePath, child, {
+      const editor = new TableEditor(holder, table, anchored(factory.host(src, child, {
         // 设置「阅读视图里表格只读」（默认开）：和 Obsidian 的阅读视图一致，点格子不进编辑、没有手柄和加号
         readonly: factory.readingReadonly(),
         onChange: (next, prev) => {
-          const file = app.vault.getAbstractFileByPath(ctx.sourcePath);
+          const file = app.vault.getAbstractFileByPath(src());
           if (!(file instanceof TFile)) return;
           const near = embed ? block.start : (ctx.getSectionInfo(el)?.lineStart ?? block.start);
           let written = false;
@@ -724,7 +726,7 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
         },
         // 往里缩 / 移出列表：按现在显示的这张在文件里找到，算出新文件
         indentTable: (dir) => {
-          const file = app.vault.getAbstractFileByPath(ctx.sourcePath);
+          const file = app.vault.getAbstractFileByPath(src());
           if (!(file instanceof TFile)) return;
           const near = embed ? block.start : (ctx.getSectionInfo(el)?.lineStart ?? block.start);
           const base = editor.getTable();
@@ -738,7 +740,7 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
         canIndentTable: (dir) => canIndent(lines, block, dir),
         // 删除整张表：按现在显示的这张在文件里找到，连同注释删掉；前后都是空行时多删一个
         onDeleteTable: () => {
-          const file = app.vault.getAbstractFileByPath(ctx.sourcePath);
+          const file = app.vault.getAbstractFileByPath(src());
           if (!(file instanceof TFile)) return;
           const near = embed ? block.start : (ctx.getSectionInfo(el)?.lineStart ?? block.start);
           const base = editor.getTable();

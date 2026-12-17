@@ -2,7 +2,7 @@
 
 import { headingCandidates, rankLinkTargets } from "../core/link-rank";
 import { type ColorMemory, pushRecent } from "../core/color-palette";
-import { type App, Component, type HoverParent, Keymap, MarkdownRenderer, MarkdownView, Menu, Notice, Platform, requestUrl, setIcon, stripHeadingForLink, type TFile } from "obsidian";
+import { type App, Component, type HoverParent, Keymap, MarkdownRenderer, MarkdownView, Menu, Notice, Platform, requestUrl, setIcon, stripHeadingForLink, TFile } from "obsidian";
 import { footnoteDef, footnoteIndex, type FootnoteIndex, hasFootnote, markFootnotes } from "./footnote";
 import type { EditorHost, MenuItem, TableEditor } from "../editor/editor";
 import { t } from "../editor/i18n";
@@ -107,14 +107,27 @@ export interface TableHostFactory {
   enabled(): boolean;
   /** 阅读视图里的表格是不是只读 */
   readingReadonly(): boolean;
-  /** owner：格子里渲染出来的 Markdown 挂在它下面，编辑器拆掉时一起卸载 */
-  host(sourcePath: string, owner: Component, own: Pick<EditorHost, "onChange"> & Partial<EditorHost>): EditorHost;
+  /**
+   * sourcePath：表格所在笔记。给字符串时按建表格那一刻的文件跟着改名走（见 livePath）；能随时取到当前路径的传函数。
+   * owner：格子里渲染出来的 Markdown 挂在它下面，编辑器拆掉时一起卸载
+   */
+  host(sourcePath: string | (() => string), owner: Component, own: Pick<EditorHost, "onChange"> & Partial<EditorHost>): EditorHost;
   /** 把样式预设、行距放到编辑器根元素上 */
   style(root: HTMLElement): void;
   /** 编辑器挂上以后：接管 Obsidian 的编辑器快捷键等。返回拆掉时调的清理 */
   attach(editor: TableEditor): () => void;
   /** 加密列的主密码会话（所有表格共用） */
   secrets: SecretBox;
+}
+
+/**
+ * 表格所在笔记现在的路径。笔记改名、移到别的文件夹时表格不重建，一直拿建表格时的路径的话：全屏标题还是旧名（微信群反馈「未命名」），
+ * 脚注找不到笔记（不变上标、点了不跳），阅读视图里改格子写不回文件。Obsidian 改名时原地改 TFile 的 path，记住文件对象就能跟着走；
+ * 找不到文件（白板里的卡片等）照旧用传进来的路径
+ */
+export function livePath(app: App, sourcePath: string): () => string {
+  const file = app.vault.getAbstractFileByPath(sourcePath);
+  return file instanceof TFile ? () => file.path : () => sourcePath;
 }
 
 /** Obsidian 自己给链接右键用的菜单（内部方法，没有就不加；有它菜单才和笔记里一模一样） */
@@ -410,7 +423,8 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
     secrets,
     enabled: () => settings().enabled,
     readingReadonly: () => settings().readingReadonly,
-    host: (sourcePath, owner, own) => {
+    host: (note, owner, own) => {
+      const src = typeof note === "function" ? note : livePath(app, note);
       // 悬停预览挂在这里（Obsidian 把弹出的预览记在 hoverPopover 上）
       const hoverParent: HoverParent = { hoverPopover: null };
       return {
@@ -418,17 +432,17 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
         cards: true,
         // 撑满的表（fit:1）按正文宽度铺满：正文、阅读视图的外层宽度不随表格变
         fill: true,
-        renderMarkdown: (el, md) => MarkdownRenderer.render(app, withFootnotes(app, sourcePath, md), el, sourcePath, owner),
+        renderMarkdown: (el, md) => MarkdownRenderer.render(app, withFootnotes(app, src(), md), el, src(), owner),
         openFootnote: (n, id) => {
           hideFootnote();
-          openFootnote(app, sourcePath, n, id);
+          openFootnote(app, src(), n, id);
         },
-        hoverFootnote: (el, ev) => footnotePopover(app, sourcePath, el, ev, hoverParent),
+        hoverFootnote: (el, ev) => footnotePopover(app, src(), el, ev, hoverParent),
         setIcon: (el, name) => setIcon(el, name),
         notice: (message) => new Notice(message),
         // 格子里的双链：照 Obsidian 的习惯，⌘/Ctrl 点在新标签打开，⌘⌥ 点在右侧分屏
         openLink: (href, ev) => {
-          void app.workspace.openLinkText(href, sourcePath, Keymap.isModEvent(ev));
+          void app.workspace.openLinkText(href, src(), Keymap.isModEvent(ev));
         },
         // 悬停预览：和 Obsidian 自己的表格一样，格子里的链接按「预览模式」算（默认不用按 ⌘/Ctrl，按「页面预览」设置）。
         // Obsidian 在外层也会给渲染出来的链接弹一次，不拦住就弹出两个叠在一起
@@ -440,7 +454,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
             hoverParent,
             targetEl,
             linktext,
-            sourcePath,
+            sourcePath: src(),
           });
         },
         // 右键格子里的双链：和笔记里一样的原生菜单（新标签页打开、重命名、移动、在访达中显示……，别的插件加的项也在）
@@ -449,13 +463,13 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
         linkMenu: (ev, href) => {
           const menu = Menu.forEvent(ev);
           keepMenu(menu);
-          linkContextMenu(app, menu, href, sourcePath);
+          linkContextMenu(app, menu, href, src());
         },
         // 右键格子里的图片：复制图片 + 原生的文件菜单 + 删除图片（删文件前用 Obsidian 自己的确认框，删了再把格子里的嵌入去掉）
         imageMenu: (ev, img, link, remove) => {
           const menu = Menu.forEvent(ev);
           keepMenu(menu);
-          const file = link ? app.metadataCache.getFirstLinkpathDest(link, sourcePath) : null;
+          const file = link ? app.metadataCache.getFirstLinkpathDest(link, src()) : null;
           menu.addItem((item) =>
             item
               .setSection("action")
@@ -463,7 +477,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
               .setIcon("copy")
               .onClick(() => void copyImage(app, img, file).then((ok) => ok && new Notice(t("copiedImage")))),
           );
-          if (link && file) linkContextMenu(app, menu, link, sourcePath);
+          if (link && file) linkContextMenu(app, menu, link, src());
           if (file && remove)
             menu.addItem((item) =>
               item
@@ -487,7 +501,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
           };
         },
         // 粘贴的图片：见 saveClipImage
-        saveImage: (file) => saveClipImage(app, file, sourcePath),
+        saveImage: (file) => saveClipImage(app, file, src()),
         localUrl,
         richEdit: () => settings().richEdit,
         smartDate: () => settings().smartDate,
@@ -510,11 +524,11 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
             .getFiles()
             .sort((a, b) => b.stat.mtime - a.stat.mtime)
             .map((f) => ({ file: f, name: f.extension === "md" ? f.basename : f.name, folder: f.parent && f.parent.path !== "/" ? f.parent.path : "", isNote: f.extension === "md" }));
-          return rankLinkTargets(files, query, 12).map((x) => app.metadataCache.fileToLinktext(x.file, sourcePath, true));
+          return rankLinkTargets(files, query, 12).map((x) => app.metadataCache.fileToLinktext(x.file, src(), true));
         },
         // [[笔记# 补全：标题从 Obsidian 的缓存里取，链接用它自己的方法生成，和正文里补全出来的一样
         suggestHeadings: (path) => {
-          const file = app.metadataCache.getFirstLinkpathDest(path, sourcePath);
+          const file = app.metadataCache.getFirstLinkpathDest(path, src());
           return headingCandidates((file && app.metadataCache.getFileCache(file)?.headings) ?? [], stripHeadingForLink);
         },
         // # 补全：库里已有的标签
@@ -532,7 +546,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
             .sort((a, b) => Number(b.toLowerCase().startsWith(q)) - Number(a.toLowerCase().startsWith(q)) || a.length - b.length)
             .slice(0, 12);
         },
-        docTitle: () => (sourcePath.split("/").pop() ?? "").replace(/\.md$/i, ""),
+        docTitle: () => (src().split("/").pop() ?? "").replace(/\.md$/i, ""),
         // 全屏层里那一张：样式、快捷键和笔记里的一样
         fullscreen: (twin) => {
           factory.style(twin.root);
