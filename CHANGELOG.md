@@ -4,6 +4,13 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Improved
+- Status columns: clicking an option in the dropdown now saves it and finishes editing right away, with the cell still selected, just like clicking a day in a date column. Choosing with the keyboard works as before (Enter picks, Enter again finishes), and multi-select columns still stay open so you can keep picking.
+- Options in the dropdown are highlighted as you move the mouse over them.
+
+### Fixed
+- With "Show formatting while editing a cell" on, choosing an option in a status column (group chat feedback) made the dropdown pop up again with the first option highlighted, so pressing Enter replaced your choice with the first option. The dropdown now stays closed and your choice is saved.
+
 ## [0.60.0] - 2026-12-17
 
 ### Improved
