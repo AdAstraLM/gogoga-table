@@ -128,7 +128,8 @@ class TableWidget extends WidgetType {
     const owner = new Component();
     owner.load();
     (wrap as HTMLElement & { ggtOwner?: Component }).ggtOwner = owner;
-    const editor = new TableEditor(wrap, this.table, this.factory.host(view.state.field(editorInfoField, false)?.file?.path ?? "", owner, {
+    // 笔记路径每次现取：笔记改名、移动后表格不重建，记着建表格时的路径会一直是旧的（全屏标题、脚注、链接都会错）
+    const editor = new TableEditor(wrap, this.table, this.factory.host(() => view.state.field(editorInfoField, false)?.file?.path ?? "", owner, {
       onChange: (next) => writeBack(view, wrap, next),
       undo: () => historyKeepingPlace(view, wrap, undo),
       redo: () => historyKeepingPlace(view, wrap, redo),
