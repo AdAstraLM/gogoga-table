@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { capHash, captionLines, setCaption } from "../../src/core/caption";
+import { capHash, captionLines, hangPrefixLength, setCaption } from "../../src/core/caption";
 import { findTables } from "../../src/core/find";
 
 // 表标题、表注（ZhangLe、大脑袋范同学）：普通一行字 + 注释里记指纹
@@ -78,4 +78,24 @@ test("去掉多行表注：整段一起删", () => {
   const lines = L(`${T}\n<!-- gogoga-table: {"note":"${h}"} -->\n来源：财务\n单位：万元\n\n正文`);
   const r = setCaption(lines, first(lines), "note", false, "")!;
   assert.deepEqual(r.lines, L(`${T}\n\n正文`));
+});
+
+test("表注悬挂缩进：第一行以「注:」「注：」「Note(s):」开头时量到冒号和后面的空格为止", () => {
+  assert.equal(hangPrefixLength("注:1 城镇道路的边缘是指道路红线；"), 2);
+  assert.equal(hangPrefixLength("注：1 城镇道路"), 2);
+  assert.equal(hangPrefixLength("注： 1 城镇道路"), 3);
+  assert.equal(hangPrefixLength("注 : 1"), 4);
+  assert.equal(hangPrefixLength("Note: a"), 6);
+  assert.equal(hangPrefixLength("NOTES:a"), 6);
+  assert.equal(hangPrefixLength("notes： a"), 7);
+});
+
+test("表注悬挂缩进：不以「注」开头、只有「注:」、注后面没冒号的不缩进", () => {
+  assert.equal(hangPrefixLength("数据来源：财务部"), 0);
+  assert.equal(hangPrefixLength("注意：别写错"), 0);
+  assert.equal(hangPrefixLength("注:"), 0);
+  assert.equal(hangPrefixLength("注：  "), 0);
+  assert.equal(hangPrefixLength("备注：x"), 0);
+  assert.equal(hangPrefixLength("Notebook: x"), 0);
+  assert.equal(hangPrefixLength(""), 0);
 });
