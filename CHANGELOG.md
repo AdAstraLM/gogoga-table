@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- Table body rows stay visible on older Android WebViews, including WebView 87 (#39).
+
 ## [0.61.0] - 2026-12-17
 
 ### Added

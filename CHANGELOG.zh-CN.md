@@ -4,6 +4,9 @@ gogoga Table 每个版本的主要变化都记在这里。格式参照 [Keep a C
 
 ## [Unreleased]
 
+### 修复
+- 修复 Android 旧版 WebView（包括 WebView 87）里表格只显示表头、表身被遮住的问题（#39）。
+
 ## [0.61.0] - 2026-12-17
 
 ### 新增
