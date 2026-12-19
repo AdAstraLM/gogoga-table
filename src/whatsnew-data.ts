@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.61.1",
+  "date": "2026-12-19",
+  "zh": "### 修复\n- 修复 Android 旧版 WebView（包括 WebView 87）里表格只显示表头、表身被遮住的问题（#39）。",
+  "en": "### Fixed\n- Table body rows stay visible on older Android WebViews, including WebView 87 (#39)."
+ },
+ {
   "version": "0.61.0",
   "date": "2026-12-17",
   "zh": "### 新增\n- 看大图时能临时旋转（gogoga-image#16）：右上角关闭按钮左边多了旋转按钮，点一下顺时针转 90°，转过以后照样能缩放、拖动。只是看的时候转，不改图片文件；切到别的图或关掉就恢复。\n\n### 改进\n- 状态列：编辑时用鼠标点下拉里的选项，直接保存并退出编辑，还选着这一格，和日期列点日历一样。键盘选的步骤不变（Enter 选中，再按 Enter 完成）；多选列点完还能接着挑。\n- 鼠标移到下拉选项上有高亮。\n- 手机和平板上看大图（gogoga-image#16）：左右切换的箭头移到底部、「3 / 7」的两边，不再压在图片上；图片会让开底部这一条。正在打字时打开大图，会先收起键盘和编辑工具条，免得盖住箭头。\n- 看大图时，在按钮上按下、挪到按钮外面再松手，不会再把大图关掉。\n\n### 修复\n- 开着「编辑格子时直接显示格式」时，状态列选中一项后（微信群反馈）下拉列表马上又弹出来、停在第一项，再按 Enter 就换成了第一项。现在选完列表就关掉，存的是选中的那一项。\n- 状态列：格子里已经有值时，进编辑后直接按 Enter 或 Tab，会换成下拉里的第一项；把一个选项的名字打完整再按 Enter 也一样。现在下拉默认高亮格子里现在的值，不挑别的就保持原样。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-14",
   "zh": "### 新增\n- 拖动调整格子里图片的大小（B 站用户反馈）：鼠标移到图片上，按住右下角的小方块左右拖；手机、平板上点一下图片就出现，再点一下进入编辑。宽度写进图片链接（`![[图.png\\|200]]`），不装插件也有效，⌘Z / Ctrl+Z 一步撤回，双击小方块恢复默认大小。网络图片也可以。\n\n### 改进\n- 图片链接里写了宽度的（比如 `![[图.png\\|500]]`），格子里按写的宽度显示，不再最宽只到 320 像素；拖过宽度的列里，图片最宽到格子边。\n\n### 修复\n- 手机、平板上点格子里的图片，刚进编辑就退了出来。",
   "en": "### Added\n- Drag to resize images in cells (Bilibili feedback): hover an image and drag the small square at its bottom-right corner. On phones and tablets, tap the image to show the square, and tap again to edit the cell. The width is saved in the image link (`![[image.png\\|200]]`), so it works without the plugin too. Undo takes one step, and double-clicking the square resets the size. Web images work as well.\n\n### Changed\n- Images with a width in their link (such as `![[image.png\\|500]]`) now show at that width in cells instead of stopping at 320 px. In columns with a set width, images go up to the edge of the cell.\n\n### Fixed\n- On phones and tablets, tapping an image in a cell started editing and dropped out of it right away."
- },
- {
-  "version": "0.53.0",
-  "date": "2026-12-13",
-  "zh": "### 新增\n- 插入行、列时可以输入数字（群友反馈）：右键菜单和行列手柄的菜单里，「在上方 / 下方插入行」「在左侧 / 右侧插入列」右边多了一个数字框，写 10 就一次插 10 行。不改数字直接点，和以前一样。",
-  "en": "### Added\n- Type how many rows or columns to insert (group chat feedback): in the right-click menu and the row and column handle menus, \"Insert row above / below\" and \"Insert column left / right\" now have a number box. Type 10 to insert 10 at once. Clicking without changing the number works as before."
  }
 ];
