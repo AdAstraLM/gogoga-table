@@ -333,8 +333,8 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
       key: "fullWidth",
       name: zh ? "表格默认撑满正文宽度" : "Tables fill the note width by default",
       desc: zh
-        ? "开启后，未手动设置列宽的表格默认铺满正文可用宽度。撑满时，拖动两列之间的分隔线可调整宽度比例，列宽会随正文宽度缩放。拖动表格最右边缘会调整整张表的宽度，并退出撑满模式。"
-        : "When enabled, tables without manually set column widths fill the available note width by default. While a table fills that width, drag the divider between two columns to adjust their relative widths. The columns scale as the note width changes. Drag the table's rightmost edge to resize the whole table and exit fill mode.",
+        ? "开启后，未手动设置列宽的表格默认铺满正文可用宽度。撑满时，拖动两列之间的分隔线可调整宽度比例，列宽会随正文宽度缩放。拖动表格外侧的宽度手柄会调整整张表的宽度，并退出撑满模式。"
+        : "When enabled, tables without manually set column widths fill the available note width by default. While a table fills that width, drag the divider between two columns to adjust their relative widths. The columns scale as the note width changes. Drag the table's outer width handle to resize the whole table and exit fill mode.",
       type: "toggle",
     },
     {
