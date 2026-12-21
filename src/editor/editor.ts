@@ -75,6 +75,8 @@ export interface MenuItem {
   textSwatch?: boolean;
   /** 只画图标、和相邻的 inline 项排成一排（对齐这类），名字在悬停提示里；菜单短一些，矮窗口里不用滚 */
   inline?: boolean;
+  /** 图标行里的互斥选项，向辅助技术报告选中状态 */
+  radio?: boolean;
   checked?: boolean;
   disabled?: boolean;
   /** 灰掉的原因：悬停显示，点一下弹提示（不说原因的灰色项会被当成功能坏了、要付费，B 站 LinJG2023） */
@@ -271,6 +273,13 @@ export function sameTable(a: Table, b: Table): boolean {
  */
 /** 垂直对齐菜单项的图标 */
 const V_ICONS = { top: "align-vertical-justify-start", middle: "align-vertical-justify-center", bottom: "align-vertical-justify-end" } as const;
+const CALC_ICONS: Record<Calc, string> = {
+  sum: "sigma",
+  avg: "divide",
+  count: "hash",
+  max: "arrow-up-from-line",
+  min: "arrow-down-from-line",
+};
 
 /**
  * 格子里 Shift+Enter 空出来的行（#13）：交给 Markdown 渲染时连着的空行会折成一处段落分隔，格子里段落没有间距，空行就看不见了。
@@ -3559,9 +3568,16 @@ export class TableEditor {
       case "ArrowRight":
         stop();
         return this.move(0, this.syncDir() ? -1 : 1, false, ev.shiftKey);
-      case "Tab":
+      case "Tab": {
         stop();
+        // 列手柄点开菜单时焦点还在表格输入框里，Tab 先交给合计的图标行
+        const choices = this.popover?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]:enabled');
+        if (choices?.length) {
+          choices[ev.shiftKey ? choices.length - 1 : 0].focus();
+          return;
+        }
         return this.move(0, ev.shiftKey ? -1 : 1, true);
+      }
       case " ":
         if (this.sel && CHECK_RE.test(this.table.cells[this.sel.r][this.sel.c])) {
           stop();
@@ -7268,13 +7284,17 @@ export class TableEditor {
   /** 合计：这一列怎么算（求和、平均……），勾着的是现在的 */
   private calcItems(c: number): MenuItem[] {
     const cur = this.table.meta.calc?.[c] ?? null;
-    const item = (how: Calc | null): MenuItem => ({
+    const item = (how: Calc | null, rowLabel?: string): MenuItem => ({
       title: how ? t(`calc_${how}`) : t("calc_none"),
+      icon: how ? CALC_ICONS[how] : "circle-off",
+      inline: true,
+      rowLabel,
+      radio: true,
       checked: cur === how,
       run: () => this.apply(setCalc(this.table, c, how, { sum: t("totalLabel"), mixed: t("totalLabelMixed") }), this.sel ?? undefined),
     });
     // 「不计算」只在设了合计时出现（没设时灰着没意义）
-    return [{ title: t("calcTitle") }, ...CALCS.map((x) => item(x)), ...(cur ? [item(null)] : []), { separator: true }];
+    return [...CALCS.map((how, i) => item(how, i === 0 ? t("calcTitle") : undefined)), ...(cur ? [item(null)] : []), { separator: true }];
   }
 
   /** 有没有合计行 */
@@ -7457,6 +7477,11 @@ export class TableEditor {
             const label = swatches.appendChild(doc.createElement("span"));
             label.className = "ggt-menu-sizes-label";
             label.textContent = item.rowLabel;
+            if (item.radio) {
+              swatches.setAttribute("role", "group");
+              swatches.setAttribute("aria-label", item.rowLabel);
+              label.setAttribute("aria-hidden", "true");
+            }
           }
         }
         // 第二组（比如上下对齐接在左右对齐后面）中间留一道竖线
@@ -7466,7 +7491,8 @@ export class TableEditor {
         b.className = "ggt-menu-item is-icon" + (item.checked ? " is-checked" : "");
         b.dataset.group = item.icon?.startsWith("align-vertical") ? "v" : "h";
         b.disabled = !!item.disabled;
-        b.setAttribute("role", "menuitem");
+        b.setAttribute("role", item.radio ? "menuitemradio" : "menuitem");
+        if (item.radio) b.setAttribute("aria-checked", String(!!item.checked));
         // 只写 aria-label：Obsidian 会拿它显示提示，再写 title 会冒出第二个（系统的）提示
         b.setAttribute("aria-label", item.title ?? "");
         if (item.icon && this.host.setIcon) this.host.setIcon(b, item.icon);

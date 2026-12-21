@@ -481,6 +481,7 @@ body.is-mobile .ggt-menu { z-index: 2147483000; backdrop-filter: none; -webkit-b
 .ggt-menu .ggt-menu-icons.is-chips button.ggt-menu-item.is-icon { width: 30px; height: 24px; border: 1px solid var(--background-modifier-border); border-radius: 5px; background: var(--background-primary); color: var(--text-normal); box-shadow: none; }
 .ggt-menu .ggt-menu-icons.is-chips button.ggt-menu-item.is-icon:hover { border-color: var(--text-muted); }
 .ggt-menu .ggt-menu-icons.is-chips button.ggt-menu-item.is-icon.is-checked { background: var(--background-primary); color: var(--text-normal); outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.ggt-menu .ggt-menu-icons.is-chips button.ggt-menu-item[role="menuitemradio"]:focus-visible { box-shadow: inset 0 0 0 2px var(--text-normal); }
 .ggt-menu .ggt-menu-icons.is-chips button.ggt-menu-item.is-icon svg { width: 15px; height: 15px; }
 .ggt-menu-icons-sep { width: 1px; height: 16px; margin: 0 4px; background: var(--background-modifier-border); }
 .ggt-menu button.ggt-menu-item:disabled { opacity: 0.4; cursor: default; }
