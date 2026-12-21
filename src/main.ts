@@ -333,10 +333,10 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
     },
     {
       key: "fullWidth",
-      name: zh ? "表格默认撑满页面宽度" : "Tables fill the page width",
+      name: zh ? "表格默认撑满正文宽度" : "Tables fill the note width by default",
       desc: zh
-        ? "没拖过列宽的表格铺满正文宽度，各列按内容多少分；拖过列宽的表格还按设的宽度。只改显示，不往笔记里写东西。在铺满的表格上拖列宽，会记成「撑满页面宽度」的表，继续铺满。单张表也可以用表格左上角菜单里的「撑满页面宽度」。"
-        : "Tables whose column widths you haven't set stretch to the page width, with columns sized by their content; tables with set widths keep them. Display only — nothing is written to your notes. Dragging a column border on such a table makes it a Fit to page width table, so it keeps filling the page. For a single table you can also use Fit to page width in its table menu.",
+        ? "开启后，未手动设置列宽的表格默认铺满正文可用宽度。撑满时，拖动两列之间的分隔线可调整宽度比例，列宽会随正文宽度缩放。拖动表格外侧的宽度手柄会调整整张表的宽度，并退出撑满模式。"
+        : "When enabled, tables without manually set column widths fill the available note width by default. While a table fills that width, drag the divider between two columns to adjust their relative widths. The columns scale as the note width changes. Drag the table's outer width handle to resize the whole table and exit fill mode.",
       type: "toggle",
     },
     {

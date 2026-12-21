@@ -140,7 +140,7 @@ Every feature is described in detail below; open a category to read it.
 - **Zebra stripes**: shade every other row. It's separate from the style, so any style can have it; turn it on or off for a single table from its table menu.
 - **Cell side padding**: how far text sits from a cell's left and right borders: 4, 6, 8 or 10 (default 10); Compact tables use at most 8.
 - **Row spacing**: Comfortable, Compact.
-- **Tables fill the page width** (off by default): tables whose column widths you haven't set stretch to the page width; display only. Dragging or setting a column width on such a table makes it a Fit to page width table, so it keeps filling the page.
+- **Tables fill the note width by default** (off by default). When enabled, tables without manually set column widths fill the available note width by default. While a table fills that width, drag the divider between two columns to adjust their relative widths. The columns scale as the note width changes. Drag the table's outer width handle to resize the whole table and exit fill mode.
 - **Center tables** (off by default): tables narrower than the page sit in the middle of it, in Reading view and Live Preview. Wider tables (which scroll sideways) and tables that fill the page width stay as they are; display only.
 - **Bold header text** (on by default): turn off for regular-weight header rows and header column; the background stays.
 - **Table style over theme** (on by default): themes like OnePage, Minimal, Blue Topaz, Border and phycat restyle table borders, header backgrounds and text colors with !important; on, tables keep this plugin's look, off, the theme's table style wins.
