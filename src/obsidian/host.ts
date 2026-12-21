@@ -44,6 +44,8 @@ export interface TableSettings extends SecretSettings {
   hideBlankAbove: boolean;
   /** 表头文字加粗（默认开）：关掉表头行、表头列用常规字重（B 站 SunTinG_） */
   headBold: boolean;
+  /** 表头边线上显示隐藏列的恢复标记（默认开） */
+  showHiddenColMarks: boolean;
   /** 表格四边加行、加列的「+」各自开关（默认都开）：下边那条容易误点（群友 zhiqiang）可以单独关；加行加列还能用菜单、Tab。
    *  上 = 在第一行前加行，下 = 在最后加行，左 = 在第一列前加列，右 = 在最后加列（从右到左的表格左右对调） */
   addTop: boolean;
@@ -90,6 +92,7 @@ export const DEFAULT_SETTINGS: TableSettings = {
   hideBlankAbove: false,
   strictStyle: true,
   headBold: true,
+  showHiddenColMarks: true,
   addTop: true,
   addBottom: true,
   addLeft: true,
@@ -558,6 +561,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
     attach: (editor) => guardEditorHotkeys(app, editor),
     // 设置里的是默认值：表格自己在注释里定了样式就用表格的（编辑器收到 ggt-restyle 后重新套）
     style: (root) => {
+      root.addClass("ggt-table-plugin");
       root.dataset.defPreset = settings().preset;
       root.dataset.defZebra = settings().zebra ? "1" : "";
       root.dataset.defDensity = settings().density;
