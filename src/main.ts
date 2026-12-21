@@ -2,9 +2,10 @@ import { type App, getLanguage, MarkdownView, Notice, Plugin, PluginSettingTab, 
 import type { Extension } from "@codemirror/state";
 import { setLanguage, t } from "./editor/i18n";
 import { activeTableEditor, TABLE_COMMANDS } from "./editor/editor";
-import { emptyTable, serializeTable } from "./core/table";
-import { GridModal, insertTableText, textToTable } from "./obsidian/insert";
-import { canPasteTableAt, clipToTable, insertTableAtSelection, pastedGrid, pastedSource } from "./obsidian/paste";
+import { serializeTable } from "./core/table";
+import { insertTableText, openTableGrid, textToTable } from "./obsidian/insert";
+import { registerInsertTableMenu } from "./obsidian/insert-menu";
+import { canPlaceTableAt, clipToTable, insertTableAtSelection, pastedGrid, pastedSource } from "./obsidian/paste";
 import { fillImages, imageSrcToFile } from "./editor/editor";
 import { localUrl, saveClipImage } from "./obsidian/host";
 import { DEFAULT_SETTINGS, footnoteBackref, makeFactory, type TableHostFactory, type TableSettings } from "./obsidian/host";
@@ -130,8 +131,9 @@ export default class TablePlugin extends Plugin {
       id: "insert-table",
       name: t("cmd_insertTable"),
       icon: "table",
-      editorCallback: (editor) => new GridModal(this.app, (r, c) => insertTableText(editor, serializeTable(emptyTable(r, c)))).open(),
+      editorCallback: (editor) => openTableGrid(this.app, (lines) => insertTableText(editor, lines)),
     });
+    registerInsertTableMenu(this);
     this.addCommand({
       id: "text-to-table",
       name: t("cmd_textToTable"),
@@ -149,7 +151,7 @@ export default class TablePlugin extends Plugin {
         // 从我们的表格复制来的：表格连同颜色、列宽、合并原样贴上（#8）
         const source = pastedSource(evt.clipboardData);
         const clip = source ? null : pastedGrid(evt.clipboardData, activeDocument);
-        if (!(source ?? clip) || !canPasteTableAt(editor)) return;
+        if (!(source ?? clip) || !canPlaceTableAt(editor)) return;
         evt.preventDefault();
         if (source) return insertTableAtSelection(editor, source);
         if (!clip) return;

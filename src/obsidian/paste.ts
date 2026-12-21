@@ -92,15 +92,14 @@ export function inFence(lines: readonly string[], line: number): boolean {
   return fence !== null;
 }
 
-/** 光标在代码块、行内代码、公式、frontmatter、已有表格里：不接管 */
-export function canPasteTableAt(editor: Editor): boolean {
-  const from = editor.getCursor("from");
+/** 代码块、行内代码、公式、frontmatter、已有表格里不能放新表格 */
+export function canPlaceTableAt(editor: Editor, from = editor.getCursor("from")): boolean {
   const lines = Array.from({ length: editor.lineCount() }, (_, i) => editor.getLine(i));
   if (findTables(lines, { quotes: true }).some((b) => b.start <= from.line && from.line < b.stop)) return false;
   if (inFence(lines, from.line)) return false;
   const cm = (editor as Editor & { cm?: EditorView }).cm;
   if (!cm) return true;
-  const pos = cm.state.selection.main.from;
+  const pos = editor.posToOffset(from);
   type Node = { name: string; parent: Node | null };
   for (let n: Node | null = syntaxTree(cm.state).resolveInner(pos, -1); n; n = n.parent) {
     if (/code|math|frontmatter|table/i.test(n.name)) return false;
