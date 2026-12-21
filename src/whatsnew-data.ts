@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.62.0",
+  "date": "2026-12-21",
+  "zh": "### 新增\n- 在实时预览或源码模式下，右键点正文并选「插入表格」，就能在网格上选择行数和列数。\n- 在整表菜单打开「显示列」，可以集中勾选要显示的列，也可以恢复全部。隐藏列竖线默认显示，可以在插件设置里关闭，之后仍能从清单恢复列。\n\n### 改进\n- 列菜单把五种合计方式排成一行图标，支持悬停提示和键盘选择。已经设置合计的列会多一个「不合计」图标。\n- 「表格默认撑满正文宽度」设置说明了怎样拖动列间分隔线来调整宽度比例，以及怎样用外侧手柄调整整表宽度并退出撑满。",
+  "en": "### Added\n- In Live Preview or Source mode, right-click in a note and choose **Insert table**. Pick the number of rows and columns from the grid.\n- Open **Visible columns** from the table menu to choose which columns to show or restore all columns. The hidden column markers are shown by default. You can turn them off in the plugin settings and restore columns from the checklist.\n\n### Improved\n- The column menu puts all five totals in one row, with tooltips and keyboard controls. An icon to clear the total appears when the column has one.\n- The default table width setting explains how to adjust column proportions with the dividers and how to exit fill mode with the outer width handle."
+ },
+ {
   "version": "0.61.1",
   "date": "2026-12-19",
   "zh": "### 修复\n- 修复 Android 旧版 WebView（包括 WebView 87）里表格只显示表头、表身被遮住的问题（#39）。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-15",
   "zh": "### 新增\n- 表格可以不要表头（B 站 ZhangLe_1949101 建议）：表格左上角菜单「表头行数」选 0，第一行就画成普通的行，不加粗、没有底色，也不吸顶。第一行能在上面插行、删掉、拖动，排序、合计、下拉填充都算上它；计算列改按列号引用（`{A}`、`{B}`），切换表头时公式自动跟着改。没有表头时不能折叠表格。Markdown 规定第一行是表头，所以没装插件时它还是显示成表头。",
   "en": "### Added\n- Tables without a header (suggested by ZhangLe_1949101 on Bilibili): pick 0 under **Header rows** in the table menu and the first row is drawn as an ordinary row, without bold text, tint or sticking to the top. You can insert rows above it, delete it and drag it, and sorting, totals and fill include it. Calculated columns refer to columns by letter (`{A}`, `{B}`), and formulas are rewritten when you switch. A table without a header can't be folded. Markdown always treats the first row as the header, so it still shows as one without the plugin."
- },
- {
-  "version": "0.54.0",
-  "date": "2026-12-14",
-  "zh": "### 新增\n- 拖动调整格子里图片的大小（B 站用户反馈）：鼠标移到图片上，按住右下角的小方块左右拖；手机、平板上点一下图片就出现，再点一下进入编辑。宽度写进图片链接（`![[图.png\\|200]]`），不装插件也有效，⌘Z / Ctrl+Z 一步撤回，双击小方块恢复默认大小。网络图片也可以。\n\n### 改进\n- 图片链接里写了宽度的（比如 `![[图.png\\|500]]`），格子里按写的宽度显示，不再最宽只到 320 像素；拖过宽度的列里，图片最宽到格子边。\n\n### 修复\n- 手机、平板上点格子里的图片，刚进编辑就退了出来。",
-  "en": "### Added\n- Drag to resize images in cells (Bilibili feedback): hover an image and drag the small square at its bottom-right corner. On phones and tablets, tap the image to show the square, and tap again to edit the cell. The width is saved in the image link (`![[image.png\\|200]]`), so it works without the plugin too. Undo takes one step, and double-clicking the square resets the size. Web images work as well.\n\n### Changed\n- Images with a width in their link (such as `![[image.png\\|500]]`) now show at that width in cells instead of stopping at 320 px. In columns with a set width, images go up to the edge of the cell.\n\n### Fixed\n- On phones and tablets, tapping an image in a cell started editing and dropped out of it right away."
  }
 ];

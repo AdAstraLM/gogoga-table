@@ -251,7 +251,7 @@ export default class TablePlugin extends Plugin {
     this.app.workspace.updateOptions();
     const capCenter = this.settings.enabled && this.settings.capAlign === "center" && !this.unloaded;
     document.body.toggleClass("ggt-cap-title-center", capCenter);
-    this.styleHiddenColMarks(document);
+    this.styleHiddenColMarks(this.app.workspace.containerEl.ownerDocument);
     this.app.workspace.iterateAllLeaves((leaf) => {
       // 弹出窗口有自己的 body
       leaf.view.containerEl.doc.body.toggleClass("ggt-cap-title-center", capCenter);
