@@ -93,7 +93,10 @@ export default class TablePlugin extends Plugin {
     }
     // 脚注列表的 ↩ 跳回格子里的上标（#27）：捕获阶段，赶在 Obsidian 处理链接之前；弹出的窗口里也要
     this.registerDomEvent(activeDocument, "click", footnoteBackref, { capture: true });
-    this.registerEvent(this.app.workspace.on("window-open", (_w, win) => this.registerDomEvent(win.document, "click", footnoteBackref, { capture: true })));
+    this.registerEvent(this.app.workspace.on("window-open", (_w, win) => {
+      this.registerDomEvent(win.document, "click", footnoteBackref, { capture: true });
+      this.styleHiddenColMarks(win.document);
+    }));
     initWhatsNew(this, {
       name: "gogoga Table",
       icon: "table",
@@ -235,6 +238,10 @@ export default class TablePlugin extends Plugin {
     this.refresh();
   }
 
+  private styleHiddenColMarks(doc: Document): void {
+    doc.body.toggleClass("ggt-no-hidden-col-marks", this.settings.enabled && !this.settings.showHiddenColMarks && !this.unloaded);
+  }
+
   /** 设置改了：打开着的笔记重新画一遍表格（阅读视图只重画正在显示的，藏着的重画会变成空白） */
   refresh(): void {
     this.extensions.length = 0;
@@ -242,9 +249,11 @@ export default class TablePlugin extends Plugin {
     this.app.workspace.updateOptions();
     const capCenter = this.settings.enabled && this.settings.capAlign === "center" && !this.unloaded;
     document.body.toggleClass("ggt-cap-title-center", capCenter);
+    this.styleHiddenColMarks(document);
     this.app.workspace.iterateAllLeaves((leaf) => {
       // 弹出窗口有自己的 body
       leaf.view.containerEl.doc.body.toggleClass("ggt-cap-title-center", capCenter);
+      this.styleHiddenColMarks(leaf.view.containerEl.doc);
       if (!(leaf.view instanceof MarkdownView)) return;
       // 样式、行距：屏幕上已有的表格直接换
       leaf.view.containerEl.querySelectorAll<HTMLElement>(".ggt").forEach((root) => this.factory?.style(root));
@@ -327,6 +336,12 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
       desc: zh
         ? "表头行（和设成表头的第一列）的文字加粗。关掉就是常规字重，表头底色照旧；在表头里自己加了 **粗体** 的字还是粗的。只改显示，不往笔记里写东西。"
         : "Header rows (and a first column set as a header) use bold text. Turn off for regular weight; the header background stays, and text you made **bold** yourself stays bold. Display only — nothing is written to your notes.",
+      type: "toggle",
+    },
+    {
+      key: "showHiddenColMarks",
+      name: zh ? "显示隐藏列竖线" : "Show hidden column markers",
+      desc: zh ? "在隐藏列原来的位置画一条小竖线，点一下就恢复。关掉后，可以从表格菜单的「显示列」恢复。" : "Show a small line where columns are hidden. Click it to restore those columns. With markers off, restore them from Visible columns in the table menu.",
       type: "toggle",
     },
     {
