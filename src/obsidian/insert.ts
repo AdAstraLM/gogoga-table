@@ -2,15 +2,14 @@
 
 import { type App, type Editor, Modal } from "obsidian";
 import { splitTextRows } from "../core/text-table";
-import { emptyTable, type Table } from "../core/table";
+import { emptyTable, serializeTable, type Table } from "../core/table";
 import { t } from "../editor/i18n";
 
 const MAX_R = 10;
 const MAX_C = 8;
 
 /** 插到光标所在行：前后各留一个空行（表格前面紧贴文字时 Obsidian 不认） */
-export function insertTableText(editor: Editor, lines: string[]): void {
-  const cur = editor.getCursor();
+export function insertTableText(editor: Editor, lines: string[], cur = editor.getCursor()): void {
   const line = editor.getLine(cur.line);
   const prevBlank = cur.line === 0 || editor.getLine(cur.line - 1).trim() === "";
   if (line.trim() === "") {
@@ -24,7 +23,11 @@ export function insertTableText(editor: Editor, lines: string[]): void {
   }
 }
 
-export class GridModal extends Modal {
+export function openTableGrid(app: App, insert: (lines: string[]) => void): void {
+  new GridModal(app, (r, c) => insert(serializeTable(emptyTable(r, c)))).open();
+}
+
+class GridModal extends Modal {
   constructor(
     app: App,
     private readonly pick: (rows: number, cols: number) => void,

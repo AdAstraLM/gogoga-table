@@ -126,6 +126,7 @@ Every feature is described in detail below; open a category to read it.
 <details>
 <summary><b>Commands and mobile</b></summary>
 
+- In Live Preview or Source mode, right-click the note body and choose **Insert table**. Pick the number of rows and columns on the grid.
 - **Commands**: Insert table (pick the size on a grid; in the command palette choose **gogoga Table: Insert table** — the plain **Insert table** without the plugin name is Obsidian's own and has no size picker), Convert selected text (CSV or tab-separated) to table, and row/column insert, duplicate, delete, sort, merge, align and more, all in the command palette and bindable to hotkeys.
 - **Mobile**: tap a cell to edit, long-press for the menu, swipe to scroll as usual; after tapping a cell its row and column handles appear, and you can drag them with a finger. A tapped cell also gets a round handle on its column's right edge: drag it sideways to resize the column, double-tap for auto width. While editing a cell, a table toolbar sits above the keyboard: Done, Undo, Redo, bold, italic, strikethrough, highlight, Insert link, Checkbox, New line in cell, Previous cell, Next cell.
 

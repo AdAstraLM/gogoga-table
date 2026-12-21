@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gridToTable, inFence, isTsvTable } from "../../src/obsidian/paste";
+import type { Editor } from "obsidian";
+import { canPlaceTableAt, gridToTable, inFence, isTsvTable } from "../../src/obsidian/paste";
 import { serializeTable } from "../../src/core/table";
 
 // #1：正文里粘贴表格数据生成表格。哪些纯文字算一张表
@@ -42,4 +43,16 @@ test("代码块、公式块、frontmatter 里不接管", () => {
   assert.equal(inFence(lines, 11), false);
   assert.equal(inFence(lines, 14), true);
   assert.equal(inFence(lines, 16), false);
+});
+
+test("右键的位置和光标不同时，按右键位置判断能不能放表格", () => {
+  const lines = ["正文", "", "| A |", "| --- |", "| 1 |", "", "```", "代码", "```"];
+  const editor = {
+    getCursor: () => ({ line: 0, ch: 0 }),
+    getLine: (line: number) => lines[line],
+    lineCount: () => lines.length,
+  } as Editor;
+  assert.equal(canPlaceTableAt(editor), true);
+  assert.equal(canPlaceTableAt(editor, { line: 4, ch: 2 }), false);
+  assert.equal(canPlaceTableAt(editor, { line: 7, ch: 2 }), false);
 });
