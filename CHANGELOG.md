@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Improved
+- On phones and tablets, long-pressing a link in a cell now opens the cell menu with **Edit cell** at the top and lets you drag to select multiple cells, without opening the link or the system link menu. A short tap still opens the link as before.
+
 ## [0.63.0] - 2026-12-22
 
 ### Improved
