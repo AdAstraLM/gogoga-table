@@ -5497,6 +5497,15 @@ export class TableEditor {
       this.root.classList.add("is-fit");
     }
     this.resize = { c, startX: ev.clientX, startW: this.colBox(c).width / k, col, fitW: pair < 0 && this.root.classList.contains("is-fit") ? parseFloat(this.tableEl.style.width) || 0 : 0, scale: this.fitScale, pair, frozen, fill };
+    const resizeCols = pair >= 0 ? [c, pair] : [c];
+    const resizingCells: HTMLElement[] = [];
+    for (const row of this.grid) {
+      for (const colIdx of resizeCols) {
+        const el = row?.[colIdx];
+        if (el && el.classList.contains("is-auto-width") && el.classList.contains("is-rh")) resizingCells.push(el);
+      }
+    }
+    let releasedAuto = false;
     const startLeft = parseFloat(handle.style.left) || 0;
     // 触屏把手的圆点高度（重写 style 时别丢了）
     const grip = handle.style.getPropertyValue("--ggt-grip-y");
@@ -5510,6 +5519,10 @@ export class TableEditor {
     const move = (e: PointerEvent) => {
       const r = this.resize;
       if (!r) return;
+      if (!releasedAuto && resizingCells.length) {
+        releasedAuto = true;
+        for (const el of resizingCells) el.classList.add("is-col-resizing");
+      }
       // 从右到左：往左拖是变宽
       let w = Math.max(40, Math.round(r.startW + ((e.clientX - r.startX) / k) * (this.rtl ? -1 : 1)));
       if (r.pair >= 0) {
@@ -5536,12 +5549,14 @@ export class TableEditor {
       handle.removeEventListener("pointercancel", up);
       handle.classList.remove("is-active");
       this.root.classList.remove("is-resizing");
+      if (releasedAuto) for (const el of resizingCells) el.classList.remove("is-col-resizing");
       const r = this.resize;
       this.resize = null;
       if (!r) return;
       const w = parseFloat(r.col.style.width);
       // 没拖动（按下就松开）：自动宽度的列 style 里没有宽度，w 是 NaN，也算没改
       if (!(Math.abs(w - r.startW) >= 1)) {
+        if (releasedAuto && r.pair < 0 && !widthOf(this.table, r.c)) r.col.style.width = "";
         this.fitCols();
         return;
       }
