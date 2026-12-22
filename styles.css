@@ -1324,10 +1324,14 @@ body.is-mobile .ggt-menu { z-index: 2147483000; backdrop-filter: none; -webkit-b
 
 /* 手机、平板：长按格子是「按住再拖 = 框选」，系统的长按选字会把一整行字选上、冒出选字手柄（iPhone 实测）。
    格子的显示内容不让系统选字、不弹长按气泡；编辑格子用的是单独的输入框，不受影响；只读的表格照旧能长按选字复制 */
-.is-mobile .ggt:not(.is-readonly) .ggt-cell .ggt-content {
+.is-mobile .ggt:not(.is-readonly) .ggt-cell .ggt-content,
+.is-mobile .ggt:not(.is-readonly) .ggt-cell .ggt-content a {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+.is-mobile .ggt:not(.is-readonly) .ggt-cell .ggt-content a {
+  -webkit-user-drag: none;
 }
 
 /* 更新内容（whatsnew.ts，两个插件共用）和诊断提示里的按钮 */

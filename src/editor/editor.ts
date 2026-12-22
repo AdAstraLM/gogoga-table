@@ -33,6 +33,13 @@ import { applyFormat } from "../core/format-apply";
 import { pastedLink } from "../core/paste-link";
 import { type CellInput, CodeMirrorInput, type Edge, TextareaInput } from "./cell-input";
 import { hbarBottom } from "./hbar-position";
+import {
+  classifyCellPointerDown,
+  shouldShowTouchEditCell,
+  shouldSuppressPostLongPress,
+  shouldSuppressTouchContextMenu,
+  TOUCH_LINK_SELECTOR,
+} from "./touch-link";
 import { isSealed } from "../core/secret";
 import type { SecretBox } from "../core/secret-box";
 
@@ -632,6 +639,12 @@ export class TableEditor {
   private fitScale = 1;
   /** 上一次长按开菜单的时间（安卓随后还会来一次右键事件，忽略掉） */
   private longPressAt = -Infinity;
+  /** 触屏手势是否在进行中、长按是否已生效，以及清理回调与松手后拦下 touchend / click 的短窗口 */
+  private touchActive = false;
+  private touchPressed = false;
+  private touchCancel: (() => void) | null = null;
+  private suppressTouchEndUntil = -Infinity;
+  private suppressClickUntil = -Infinity;
   /** 表格里搜索（#24）：表格上面的搜索栏；关着是 null */
   private filterBar: { el: HTMLElement; input: HTMLInputElement; count: HTMLElement } | null = null;
   /** 卡片视图（#33）画在这里；表格视图时是空的 */
@@ -1354,6 +1367,7 @@ export class TableEditor {
   }
 
   destroy(): void {
+    this.touchCancel?.();
     this.closeFullscreen();
     this.hideFormatBar();
     this.hideMobileBar();
@@ -3138,6 +3152,8 @@ export class TableEditor {
   private bind(): void {
     const doc = this.root.ownerDocument;
     this.on(this.tableEl, "pointerdown", (ev) => {
+      this.suppressTouchEndUntil = -Infinity;
+      this.suppressClickUntil = -Infinity;
       const target = ev.target as HTMLElement;
       // 手机、平板上编辑着一个空格子时长按：编辑框盖住了整格，按下都落在编辑框上，长按以前只出系统的「粘贴、选择、全选」，
       // 出不来表格菜单（小红书反馈 iPad 上长按空行老是出系统菜单）。空格子没有字可选，长按改成表格菜单；有字的照旧交给系统（放光标、选字）
@@ -3156,10 +3172,16 @@ export class TableEditor {
       }
       const cell = target.closest<HTMLElement>(".ggt-cell");
       if (!cell || this.host.readonly) return;
-      // 点链接、标签：照常打开，不选中
-      if (target.closest("a, .tag, input[type=checkbox]")) return;
+      // 点链接、标签：鼠标照常打开不选中；触屏下仅链接允许进入长按判定（轻点仍照常跳转）
+      const action = classifyCellPointerDown({
+        pointerType: ev.pointerType,
+        inLink: !!target.closest(TOUCH_LINK_SELECTOR),
+        inInteractive: !!target.closest(".tag, input[type=checkbox], .footnote-link"),
+      });
+      if (action === "ignore") return;
       const p = { r: Number(cell.dataset.r), c: Number(cell.dataset.c) };
-      if (ev.pointerType === "touch") {
+      if (action === "touch-link") return this.touchStart(ev, p, true);
+      if (action === "touch-cell") {
         this.touched = true;
         return this.touchStart(ev, p);
       }
@@ -3177,6 +3199,31 @@ export class TableEditor {
       if (!same || !this.editing) this.setSel(p, true);
       this.dragSelect(ev);
     });
+    // 触屏长按链接后松手：拦下紧跟着补发的 click 和 touchend，避免双链/外链被打开跳转
+    this.on(
+      this.tableEl,
+      "click",
+      (ev) => {
+        if (performance.now() < this.suppressClickUntil) {
+          this.suppressClickUntil = -Infinity;
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+        }
+      },
+      { capture: true },
+    );
+    this.on(
+      this.tableEl,
+      "touchend",
+      (ev) => {
+        if (shouldSuppressPostLongPress(performance.now(), this.touchPressed, this.suppressTouchEndUntil) && ev.cancelable) {
+          this.suppressTouchEndUntil = -Infinity;
+          ev.preventDefault();
+        }
+      },
+      { passive: false },
+    );
     // 格子里的双链：Obsidian 不管自己渲染出来的链接，点击、悬停预览都要自己接
     this.on(this.tableEl, "click", (ev) => {
       const link = (ev.target as HTMLElement).closest<HTMLAnchorElement>("a.internal-link");
@@ -3282,6 +3329,12 @@ export class TableEditor {
       const target = ev.target as HTMLElement;
       const cellEl = target.closest<HTMLElement>(".ggt-cell");
       if (!cellEl || (this.editing && this.input.contains(target))) return;
+      if (shouldSuppressTouchContextMenu(performance.now(), this.touchActive, this.longPressAt, ev.pointerType)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        return;
+      }
       const p = { r: Number(cellEl.dataset.r), c: Number(cellEl.dataset.c) };
       const img = target.closest<HTMLImageElement>(".ggt-content img");
       if (img && this.host.imageMenu) {
@@ -3315,7 +3368,7 @@ export class TableEditor {
       ev.preventDefault();
       ev.stopPropagation();
       // 安卓长按会再来一次右键事件：长按已经开过菜单了
-      if (performance.now() - this.longPressAt < 1000) return;
+      if (shouldSuppressTouchContextMenu(performance.now(), this.touchActive, this.longPressAt, ev.pointerType)) return;
       const p = { r: Number(cell.dataset.r), c: Number(cell.dataset.c) };
       // 右键点在选区里：选区留着，菜单对整片生效
       const r = this.rangeRect();
@@ -5250,7 +5303,9 @@ export class TableEditor {
    * 松手出菜单（框选了就是选区的菜单，「合并单元格」在最上面）；按住后没拖就松手，是这一格的菜单。
    * 不在按下时 preventDefault，滚动照常；长按生效后才拦住这次触摸的滚动
    */
-  private touchStart(ev: PointerEvent, p: Pos): void {
+  private touchStart(ev: PointerEvent, p: Pos, onLink = false): void {
+    this.touchCancel?.();
+    const doc = this.root.ownerDocument;
     const x0 = ev.clientX;
     const y0 = ev.clientY;
     let moved = false;
@@ -5261,11 +5316,15 @@ export class TableEditor {
     let rows: { a: number; b: number }[] = [];
     let cols: { a: number; b: number }[] = [];
     let last = "";
+    this.touchActive = true;
+    this.touchPressed = false;
     const indexAt = (v: number, lines: { a: number; b: number }[]) => lineIndexAt(v, lines, lines === cols && this.rtl);
     const timer = window.setTimeout(() => {
       if (moved) return;
       pressed = true;
+      this.touchPressed = true;
       this.longPressAt = performance.now();
+      this.suppressClickUntil = this.longPressAt + 1000;
       // 编辑着（空格子里长按）：先收起编辑，键盘下去，菜单不被挡
       if (this.editing) this.commit();
       this.touched = true;
@@ -5333,6 +5392,7 @@ export class TableEditor {
       raf = win.requestAnimationFrame(tick);
     };
     const move = (e: PointerEvent) => {
+      if (e.pointerId !== ev.pointerId) return;
       if (!pressed) {
         if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) {
           moved = true;
@@ -5360,24 +5420,43 @@ export class TableEditor {
     const noSelect = (e: Event) => {
       if (!this.input.contains(e.target as Node)) e.preventDefault();
     };
-    const doc = this.root.ownerDocument;
-    const end = (e: PointerEvent) => {
+    // 拦住长按链接/图片引发的系统拖拽，避免松手前中断触屏手势
+    const noDrag = (e: Event) => {
+      if (!this.input.contains(e.target as Node)) e.preventDefault();
+    };
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
       window.clearTimeout(timer);
       if (raf) win.cancelAnimationFrame(raf);
       raf = 0;
-      this.tableEl.removeEventListener("pointermove", move);
-      this.tableEl.removeEventListener("pointerup", end);
-      this.tableEl.removeEventListener("pointercancel", end);
-      this.tableEl.removeEventListener("touchmove", block);
+      doc.removeEventListener("pointermove", move, true);
+      doc.removeEventListener("pointerup", end, true);
+      doc.removeEventListener("pointercancel", end, true);
+      doc.removeEventListener("touchmove", block, true);
       doc.removeEventListener("selectstart", noSelect, true);
+      doc.removeEventListener("dragstart", noDrag, true);
       this.root.classList.remove("is-pressing");
+      this.touchActive = false;
+      this.touchPressed = false;
+      if (this.touchCancel === cleanup) this.touchCancel = null;
+    };
+    this.touchCancel = cleanup;
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== ev.pointerId) return;
+      cleanup();
       if (pressed) {
+        const now = performance.now();
+        this.longPressAt = now;
+        this.suppressClickUntil = now + 800;
+        if (e.type === "pointerup") this.suppressTouchEndUntil = now + 80;
         if (!this.sel) return;
         if (dragged) this.openMenu(this.cellMenu(this.sel), lastX, lastY + 10, () => this.touchAvoid());
-        else this.openMenu(this.cellMenu(p), x0, y0, () => this.touchAvoid());
+        else this.openMenu(this.cellMenu(p, onLink), x0, y0, () => this.touchAvoid());
         return;
       }
-      if (moved || e.type === "pointercancel") return;
+      if (moved || e.type === "pointercancel" || onLink) return;
       const same = this.sel && this.sel.r === p.r && this.sel.c === p.c;
       if (same && this.editing) return;
       // 手指点图片：先选中这一格、露出改大小的手柄；再点一下才进编辑（进了编辑图片就变成源码，没法拖）
@@ -5393,11 +5472,12 @@ export class TableEditor {
       this.setSel(p, true);
       this.startEdit(true);
     };
-    this.tableEl.addEventListener("pointermove", move);
-    this.tableEl.addEventListener("pointerup", end);
-    this.tableEl.addEventListener("pointercancel", end);
-    this.tableEl.addEventListener("touchmove", block, { passive: false });
+    doc.addEventListener("pointermove", move, true);
+    doc.addEventListener("pointerup", end, true);
+    doc.addEventListener("pointercancel", end, true);
+    doc.addEventListener("touchmove", block, { capture: true, passive: false });
     doc.addEventListener("selectstart", noSelect, true);
+    doc.addEventListener("dragstart", noDrag, true);
   }
 
   // ---------- 列宽 ----------
@@ -6831,11 +6911,26 @@ export class TableEditor {
     ];
   }
 
-  private cellMenu(p: Pos): MenuItem[] {
+  private editCellAt(p: Pos): void {
+    this.setSel(p, true);
+    this.startEdit(true);
+  }
+
+  private cellMenu(p: Pos, onLink = false): MenuItem[] {
     const tb = this.table;
+    const c = this.canon(p);
     const multi = this.isMulti();
     const rect = this.rangeRect();
     const merged = mergeAt(tb, p.r, p.c);
+    const cellHasLink = !!this.cellEl(c)?.querySelector(`.ggt-content ${TOUCH_LINK_SELECTOR}`);
+    const editFirst = shouldShowTouchEditCell({
+      touched: this.touched,
+      multi,
+      readonly: !!this.host.readonly,
+      fx: isFxCell(tb, c.r, c.c),
+      onLink,
+      cellHasLink,
+    });
     const mergeItems: MenuItem[] = [];
     if (multi && rect) mergeItems.push({ title: t("mergeCells"), icon: "combine", disabled: crossesHead(tb, rect), why: t("whyMergeHead"), run: () => this.apply(mergeCells(tb, rect), { r: rect.r1, c: rect.c1 }) });
     if (merged) mergeItems.push({ title: t("unmergeCells"), icon: "split", run: () => this.apply(unmergeAt(tb, p.r, p.c), { r: merged.r1, c: merged.c1 }) });
@@ -6847,6 +6942,7 @@ export class TableEditor {
     // 手指选出一片：合并放最上面，拖完松手就能点到
     const mergeFirst = this.touched && multi;
     return [
+      ...(editFirst ? [{ title: t("editCell"), icon: "pencil", run: () => this.editCellAt(c) }, { separator: true }] : []),
       ...(mergeFirst ? [...mergeItems, { separator: true }] : []),
       ...this.insertRowItems(p, merged?.r2),
       ...this.insertColItems(p, merged?.c2),
