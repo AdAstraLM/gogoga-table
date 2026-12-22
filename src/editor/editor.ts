@@ -734,6 +734,13 @@ export class TableEditor {
     });
     this.cleanups.push(() => window.clearTimeout(leaveTimer));
     this.root.classList.toggle("is-readonly", !!host.readonly);
+    // 行高限制只缩小图片，外层嵌入仍按原图宽度参与自动列宽计算。
+    this.on(this.tableEl, "load", (ev) => {
+      const img = ev.target as HTMLImageElement;
+      if (img.tagName !== "IMG" || !img.naturalWidth || !img.naturalHeight) return;
+      img.style.setProperty("--ggt-img-ratio", String(img.naturalWidth / img.naturalHeight));
+      img.closest<HTMLElement>(".internal-embed.image-embed")?.style.setProperty("--ggt-natural-w", `${img.naturalWidth}px`);
+    }, { capture: true });
     parent.appendChild(this.root);
     // 主密码锁上、解锁了：重画加密格子（旧版本的会话没有 subscribe）
     const box = host.secrets?.();
@@ -5057,7 +5064,7 @@ export class TableEditor {
     if (!img.isConnected || this.editing) return this.hideImgHandle();
     const b = img.getBoundingClientRect();
     const sc = this.scroller.getBoundingClientRect();
-    // 行高设小了、文字截断的格子：图片下半截藏在格子里，手柄跟着看得见的那条边
+    // 图文混排或文字截断时，图片仍可能有一部分被裁掉，手柄跟着看得见的那条边
     const ct = img.closest<HTMLElement>(".ggt-content")?.getBoundingClientRect();
     const bottom = ct ? Math.min(b.bottom, ct.bottom) : b.bottom;
     const base = this.root.getBoundingClientRect();
