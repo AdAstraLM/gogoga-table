@@ -10,7 +10,9 @@ import {
   deleteRow,
   duplicateCol,
   duplicateRow,
+  effectiveFrozenCols,
   frozenCols,
+  PIN_DEFAULTS,
   insertCol,
   insertRow,
   moveRow,
@@ -164,4 +166,24 @@ test("选区统计：小数位、百分数、千分位和货币；整列是数�
     { r: 2, c: 1 },
   ]);
   assert.equal(q.sum, "¥1,500.50");
+});
+
+test("吸顶默认开、首列默认不冻。全局冻结只影响显示，单表优先", () => {
+  assert.deepEqual(PIN_DEFAULTS, { stickyHeader: true, freezeFirstCol: false });
+  const t = load();
+  const before = out(t);
+  assert.equal(effectiveFrozenCols(t), 0);
+  assert.equal(effectiveFrozenCols(t, true), 1);
+  assert.equal(effectiveFrozenCols(t, true, true), 0);
+  assert.equal(frozenCols(t), 0);
+  assert.equal(out(t), before);
+  assert.equal(effectiveFrozenCols(load("| A |\n| --- |\n| x |"), true), 0);
+  assert.equal(effectiveFrozenCols({ ...t, meta: { hide: [1] } }, true), 0);
+  const cross = { ...t, meta: { merge: ["A2:B2"] } };
+  assert.equal(effectiveFrozenCols(cross, true), 0);
+  assert.equal(effectiveFrozenCols({ ...t, meta: { merge: ["A2:A3", "B2:C2"] } }, true), 1);
+  for (const on of [true, false]) {
+    assert.equal(effectiveFrozenCols(setFreeze(cross, 1), on), 1);
+    assert.equal(effectiveFrozenCols(setFreeze(cross, 2), on), 2);
+  }
 });
