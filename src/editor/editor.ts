@@ -27,7 +27,7 @@ import { formatFx, type FxEmpty, type FxError, nameOk, prettyOps } from "../core
 import { openImageViewer } from "../core/image-viewer";
 import { CELL_IMG_MIN, cellEmbeds, setEmbedWidth, widestEmbed } from "../core/cell-image";
 import { type HeadingCandidate, linkInput, rankHeadings } from "../core/link-rank";
-import { fromTSV, sourceAttr, toHTML, toTSV } from "../core/clipboard";
+import { fromTSV, sourceAttr, tableToCSV, toHTML, toTSV } from "../core/clipboard";
 import { type InlineFormat } from "../core/format";
 import { applyFormat } from "../core/format-apply";
 import { pastedLink } from "../core/paste-link";
@@ -144,6 +144,8 @@ export interface EditorHost {
   setCaption?(kind: "title" | "note", on: boolean, text: string): void;
   /** 弹一条提示（复制好了之类）；不给就不提示 */
   notice?(message: string): void;
+  /** 导出整张表为 CSV（带 UTF-8 BOM 的 RFC 4180 文本）：给了才在表格菜单里出现「导出为 CSV」；不给（如脑图未接入）就不显示 */
+  exportCsv?(csv: string): void | Promise<void>;
   /** 点格子里的双链：打开那篇笔记（ev 带着修饰键，⌘/Ctrl 点在新标签打开）；不给就不管 */
   openLink?(href: string, ev: MouseEvent): void;
   /** 点格子里的脚注上标（data-fn 编号，data-fn-id 引用的 id，行内脚注没有）：跳到脚注；不给就不管 */
@@ -459,6 +461,13 @@ export function activeTableEditor(): TableEditor | null {
   return lastActive && lastActive.hasSelection() ? lastActive : null;
 }
 
+/** 最近一次选中过格子的表格（即使选区刚因鼠标点命令面板而被清掉）：供导出 CSV 在多表笔记里定位刚操作的那张表 */
+export function recentTableEditor(container?: HTMLElement): TableEditor | null {
+  if (!lastActive || !lastActive.canExportCsv() || !lastActive.root.getClientRects().length) return null;
+  if (container && !container.contains(lastActive.root) && !lastActive.root.closest(".ggt-fs-layer")) return null;
+  return lastActive;
+}
+
 export const TABLE_COMMANDS = [
   "insert-row-above",
   "insert-row-below",
@@ -480,6 +489,7 @@ export const TABLE_COMMANDS = [
   "select-col",
   "toggle-checkbox",
   "search-rows",
+  "export-csv",
 ] as const;
 export type TableCommand = (typeof TABLE_COMMANDS)[number];
 
@@ -1190,8 +1200,22 @@ export class TableEditor {
     return !this.destroyed && !!this.sel && this.root.isConnected;
   }
 
+  /** 是否支持导出 CSV（未销毁、已挂载且宿主提供了 exportCsv） */
+  canExportCsv(): boolean {
+    return !this.destroyed && this.root.isConnected && !!this.host.exportCsv;
+  }
+
+  /** 导出整张表为 CSV：编辑中的格子先提交；宿主未提供钩子返回 false */
+  exportCsv(): boolean {
+    if (!this.canExportCsv()) return false;
+    if (this.editing) this.commit();
+    void this.host.exportCsv?.(tableToCSV(this.table, true));
+    return true;
+  }
+
   /** 命令：作用在选中的格子（或选区）上。做不了返回 false */
   runCommand(id: TableCommand): boolean {
+    if (id === "export-csv") return this.exportCsv();
     const p = this.sel;
     if (!p || this.host.readonly) return false;
     if (this.editing) this.commit();
@@ -6355,6 +6379,7 @@ export class TableEditor {
       // 移动表格用：复制整张表（带样式）再删掉。不能删表的地方（没有删除入口）不出现
       ...(this.host.onDeleteTable ? [{ title: t("cutTable"), icon: "scissors", run: () => this.copyWhole(false, true) }] : []),
       { title: t("copyMarkdown"), icon: "file-code", run: () => this.copyWhole(true) },
+      ...(this.host.exportCsv ? [{ title: t("exportCsv"), icon: "download", run: () => this.exportCsv() }] : []),
       ...(Object.keys(tb.meta.bg ?? {}).length || Object.keys(tb.meta.fg ?? {}).length ? [{ title: t("clearAllBg"), icon: "paintbrush", run: () => keep(clearAllBg(this.table)) }] : []),
       ...(this.host.indentTable
         ? [
