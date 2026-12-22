@@ -65,6 +65,7 @@ function lineIndexAt(v: number, lines: { a: number; b: number }[], rev: boolean,
 }
 import { t } from "./i18n";
 import { closeMenus } from "./close-menus";
+import { createTouchMenuGuard, handleAvoidBox } from "./touch-menu-guard";
 
 export interface MenuItem {
   title?: string;
@@ -5831,7 +5832,19 @@ export class TableEditor {
       const p = { r: Number(el.dataset.r), c: Number(el.dataset.c) };
       this.handleDrag(ev, el, row, p);
     });
-    el.addEventListener("click", (ev) => ev.preventDefault());
+    el.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+    });
+    el.addEventListener("touchstart", (ev) => ev.stopPropagation(), { passive: false });
+    el.addEventListener("touchmove", (ev) => {
+      ev.stopPropagation();
+      if (ev.cancelable) ev.preventDefault();
+    }, { passive: false });
+    el.addEventListener("touchend", (ev) => {
+      ev.stopPropagation();
+      if (ev.cancelable) ev.preventDefault();
+    }, { passive: false });
     return el;
   }
 
@@ -5892,7 +5905,7 @@ export class TableEditor {
     const move = (e: PointerEvent) => {
       if (fixed) return;
       if (!dragging) {
-        if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
+        if (Math.hypot(e.clientX - x0, e.clientY - y0) < (ev.pointerType === "touch" ? 8 : 5)) return;
         dragging = true;
         this.root.classList.add("is-dragging");
         for (const c of marked()) c.classList.add("is-drag-source");
@@ -5922,10 +5935,22 @@ export class TableEditor {
         this.lineSel = true;
         this.markSel();
         // 手机上点手柄只是要菜单：不聚焦输入框（会弹键盘把菜单挡住），已经弹着的键盘也收起来
-        if (ev.pointerType === "touch") (doc.activeElement as HTMLElement | null)?.blur?.();
-        else this.input.focus();
+        const touch = ev.pointerType === "touch";
+        if (touch) {
+          this.touched = true;
+          (doc.activeElement as HTMLElement | null)?.blur?.();
+        } else this.input.focus();
         const rect = handle.getBoundingClientRect();
-        this.openMenu(row ? this.rowMenu(p) : this.colMenu(p), rect.left, rect.bottom + 4);
+        const avoidAt = touch
+          ? () => {
+              const win = doc.defaultView ?? window;
+              const vv = win.visualViewport;
+              const vTop = vv ? vv.offsetTop : 0;
+              const vBottom = vv ? vv.offsetTop + vv.height : doc.documentElement.clientHeight;
+              return handleAvoidBox(handle.getBoundingClientRect(), vTop, vBottom);
+            }
+          : undefined;
+        this.openMenu(row ? this.rowMenu(p) : this.colMenu(p), rect.left, rect.bottom + 4, avoidAt, undefined, touch);
         return;
       }
       if (target === null || target === from) return;
@@ -7482,6 +7507,7 @@ export class TableEditor {
     items: MenuItem[], x: number, y: number,
     avoidAt?: () => { top: number; bottom: number } | undefined,
     refreshItems?: () => MenuItem[],
+    guardTouch = false,
   ): HTMLElement {
     this.closePopover();
     // 搜索着：增删、移动、复制行列，排序，合并这些会动到藏起来的行，灰掉并说明（apply 里还有一道检查兜底）
@@ -7491,6 +7517,19 @@ export class TableEditor {
     const pop = popupParent(doc).appendChild(doc.createElement("div"));
     pop.className = "ggt-menu";
     pop.setAttribute("role", "menu");
+    if (guardTouch) {
+      const guard = createTouchMenuGuard(performance.now());
+      const arm = () => guard.arm();
+      pop.addEventListener("pointerdown", arm, true);
+      pop.addEventListener("touchstart", arm, true);
+      pop.addEventListener("keydown", arm, true);
+      const blockGhost = (ev: Event) => {
+        if (!guard.shouldBlock(performance.now())) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      for (const type of ["mousedown", "mouseup", "click"] as const) pop.addEventListener(type, blockGhost, true);
+    }
     let swatches: HTMLElement | null = null;
     for (const item of items) {
       if (item.separator) {
