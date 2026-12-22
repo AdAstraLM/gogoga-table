@@ -1,8 +1,11 @@
 import { type App, getLanguage, MarkdownView, Notice, Plugin, PluginSettingTab, requireApiVersion, Setting, type SettingDefinitionItem } from "obsidian";
 import type { Extension } from "@codemirror/state";
 import { setLanguage, t } from "./editor/i18n";
-import { activeTableEditor, TABLE_COMMANDS } from "./editor/editor";
+import { activeTableEditor, recentTableEditor, TABLE_COMMANDS } from "./editor/editor";
+import { tableToCSV } from "./core/clipboard";
+import { blockTable, findTables } from "./core/find";
 import { serializeTable } from "./core/table";
+import { saveCsvFile } from "./obsidian/export-csv";
 import { insertTableText, openTableGrid, textToTable } from "./obsidian/insert";
 import { registerInsertTableMenu } from "./obsidian/insert-menu";
 import { canPlaceTableAt, clipToTable, insertTableAtSelection, pastedGrid, pastedSource } from "./obsidian/paste";
@@ -68,6 +71,43 @@ export default class TablePlugin extends Plugin {
   /** 忘了主密码，重新设置（命令和设置页共用） */
   forgetMasterPassword(): void {
     if (this.factory) void forgetMasterPassword(this.app, this.factory.secrets, !!this.settings.secretKeychain);
+  }
+
+  /** 导出当前表格为 CSV：优先当前选中/最近选中的表格编辑器，其次光标所在表格或单表笔记 */
+  private runExportCsv(checking: boolean): boolean {
+    const active = activeTableEditor();
+    if (active?.canExportCsv()) {
+      if (!checking) active.runCommand("export-csv");
+      return true;
+    }
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view) return false;
+    const sourceMode = view.getMode() === "source";
+    const text = sourceMode ? view.editor.getValue() : view.data;
+    const lines = text.split("\n");
+    const blocks = findTables(lines, { quotes: true });
+    if (sourceMode) {
+      const line = view.editor.getCursor().line;
+      const at = blocks.find((b) => b.start <= line && line < b.stop);
+      const table = at ? blockTable(lines, at) : null;
+      if (table) {
+        if (!checking) void saveCsvFile(this.app, view.file?.path ?? "", tableToCSV(table, true));
+        return true;
+      }
+    }
+    const recent = recentTableEditor(view.containerEl);
+    if (recent) {
+      if (!checking) recent.runCommand("export-csv");
+      return true;
+    }
+    if (blocks.length === 1) {
+      const table = blockTable(lines, blocks[0]);
+      if (table) {
+        if (!checking) void saveCsvFile(this.app, view.file?.path ?? "", tableToCSV(table, true));
+        return true;
+      }
+    }
+    return false;
   }
 
   async onload(): Promise<void> {
@@ -200,6 +240,7 @@ export default class TablePlugin extends Plugin {
     });
     // 表格操作：作用在最近选中格子的那张表上，可以绑快捷键
     for (const id of TABLE_COMMANDS) {
+      if (id === "export-csv") continue;
       this.addCommand({
         id,
         name: t(`cmd_${id.replace(/-/g, "_")}` as Parameters<typeof t>[0]),
@@ -211,6 +252,12 @@ export default class TablePlugin extends Plugin {
         },
       });
     }
+    this.addCommand({
+      id: "export-csv",
+      name: t("cmd_export_csv"),
+      icon: "download",
+      checkCallback: (checking) => this.runExportCsv(checking),
+    });
     // 打开着的笔记重画一遍：已经渲染好的阅读视图不会自己再跑一遍后处理
     this.app.workspace.onLayoutReady(() => {
       // 选中格子时「插入脚注」插进格子（#27）

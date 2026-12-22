@@ -12,6 +12,7 @@ import { confirmBox, makeSecretBox, type SecretSettings } from "./secret";
 import type { SecretBox } from "../core/secret-box";
 import { cleanPresets, type OptionPreset } from "../core/options";
 import { watchTable } from "./cap-align";
+import { saveCsvFile } from "./export-csv";
 
 export interface TableSettings extends SecretSettings {
   /** 接管 Markdown 表格（关掉就完全是 Obsidian 原生表格） */
@@ -443,6 +444,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
         hoverFootnote: (el, ev) => footnotePopover(app, src(), el, ev, hoverParent),
         setIcon: (el, name) => setIcon(el, name),
         notice: (message) => new Notice(message),
+        exportCsv: (csv) => void saveCsvFile(app, src(), csv),
         // 格子里的双链：照 Obsidian 的习惯，⌘/Ctrl 点在新标签打开，⌘⌥ 点在右侧分屏
         openLink: (href, ev) => {
           void app.workspace.openLinkText(href, src(), Keymap.isModEvent(ev));
