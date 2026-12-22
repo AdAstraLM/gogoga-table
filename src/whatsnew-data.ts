@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.63.0",
+  "date": "2026-12-22",
+  "zh": "### 改进\n- 手动调小行高时，单元格里的图片会等比缩小，完整显示。原有列宽、图片链接和嵌入宽度设置保持不变。\n- 单元格现在能按 `<font color>` 和 `<font style>` 显示文字颜色。颜色格式只读，保留原始 Markdown，也不会再把颜色值误认成 `#标签`。\n\n### 修复\n- 修复了运行中更新或重载插件后，笔记被外部程序清空时可能不弹出恢复提示的问题。",
+  "en": "### Improved\n- When you make a row shorter, images in its cells scale down proportionally to show the whole image. The column width, image links and embed width settings stay unchanged.\n- Cells now display text colors from `<font color>` and `<font style>` as read-only formatting. The original Markdown stays intact, and color codes no longer appear as tags.\n\n### Fixed\n- After a plugin update or reload while the app was running, the recovery prompt could fail to appear if another app emptied a note."
+ },
+ {
   "version": "0.62.0",
   "date": "2026-12-21",
   "zh": "### 新增\n- 在实时预览或源码模式下，右键点正文并选「插入表格」，就能在网格上选择行数和列数。\n- 在整表菜单打开「显示列」，可以集中勾选要显示的列，也可以恢复全部。隐藏列竖线默认显示，可以在插件设置里关闭，之后仍能从清单恢复列。\n\n### 改进\n- 列菜单把五种合计方式排成一行图标，支持悬停提示和键盘选择。已经设置合计的列会多一个「不合计」图标。\n- 「表格默认撑满正文宽度」设置说明了怎样拖动列间分隔线来调整宽度比例，以及怎样用外侧手柄调整整表宽度并退出撑满。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-15",
   "zh": "### 新增\n- 「无边框」样式（B 站 韦师傅乾坤面建议，用表格做多栏排版）：一条线都没有，表头照样加粗、有底色，斑马纹也能加。能编辑的表鼠标移上去或正在编辑时显示淡淡的虚线，表格不会跳；阅读视图、导出 PDF 里没有线。在表格左上角菜单或设置的「样式」里选。\n\n### 改进\n- 表格左上角菜单整理了一遍：样式、行距、文字大小、对齐、列宽、表头行数都排成一排按钮，名字在左边对成一列，菜单矮了一截；斑马纹、折叠表格、标题列、冻结、锁定列宽这些开关放在一起，都是打勾的行。\n- 样式改名：网格（原来的「默认」）、极简、三线表、无边框、主题（原来的「跟随主题」），鼠标停上去有一句说明。已有的表不受影响。\n- 样式、行距里去掉了「跟随设置」：设置里选的那个按钮右上角有个小圆点，点它这张表就跟着设置走；选别的才写进这张表。\n- 列宽变成三选一：自动（没设列宽，按内容排）、平均、撑满，现在是哪种就亮哪个；自己拖过列宽时三个都不亮。「锁定列宽」挪到开关那组。\n\n### 修复\n- 菜单里的按钮鼠标停上去冒出两个一样的提示。",
   "en": "### Added\n- **None** style (suggested on Bilibili, for side-by-side layouts): no lines at all; the header stays bold and tinted, and zebra stripes still work. On an editable table, faint dashed lines appear while you hover or edit, without the table shifting; reading view and PDF export show no lines. Pick it in the table menu or under **Style** in settings.\n\n### Changed\n- The table menu is tidier: style, row spacing, text size, align, column widths and header rows are each one row of buttons with their names lined up on the left, so the menu is shorter. Zebra stripes, fold, header column, freeze and lock widths sit together as checked items.\n- Styles renamed: Grid (was Default), Minimal, 3-line, None, Theme (was Follow theme), each with a short hint on hover. Existing tables are unchanged.\n- No more \"Follow settings\" under style and row spacing: the button chosen in settings has a small dot; pick it and the table follows settings, pick another to set this table on its own.\n- Column widths are now a choice of Auto (no widths set, sized by content), Even and Fit, with the current one highlighted; none is lit after you drag a column yourself. **Lock column widths** moved to the toggles.\n\n### Fixed\n- Menu buttons showed the same tooltip twice on hover."
- },
- {
-  "version": "0.55.0",
-  "date": "2026-12-15",
-  "zh": "### 新增\n- 表格可以不要表头（B 站 ZhangLe_1949101 建议）：表格左上角菜单「表头行数」选 0，第一行就画成普通的行，不加粗、没有底色，也不吸顶。第一行能在上面插行、删掉、拖动，排序、合计、下拉填充都算上它；计算列改按列号引用（`{A}`、`{B}`），切换表头时公式自动跟着改。没有表头时不能折叠表格。Markdown 规定第一行是表头，所以没装插件时它还是显示成表头。",
-  "en": "### Added\n- Tables without a header (suggested by ZhangLe_1949101 on Bilibili): pick 0 under **Header rows** in the table menu and the first row is drawn as an ordinary row, without bold text, tint or sticking to the top. You can insert rows above it, delete it and drag it, and sorting, totals and fill include it. Calculated columns refer to columns by letter (`{A}`, `{B}`), and formulas are rewritten when you switch. A table without a header can't be folded. Markdown always treats the first row as the header, so it still shows as one without the plugin."
  }
 ];
