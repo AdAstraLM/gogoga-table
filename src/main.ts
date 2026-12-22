@@ -341,6 +341,22 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
       type: "toggle",
     },
     {
+      key: "stickyHeader",
+      name: zh ? "表头吸顶" : "Sticky table header",
+      desc: zh
+        ? "表格较长向下滚动时，表头行固定在顶部。关掉后表头随正文一起滚走。只改显示，不往笔记里写东西。"
+        : "Keep header rows pinned to the top while scrolling tall tables. When off, headers scroll away with the note. Display only — nothing is written to your notes.",
+      type: "toggle",
+    },
+    {
+      key: "freezeFirstCol",
+      name: zh ? "默认冻结第一列" : "Freeze first column by default",
+      desc: zh
+        ? "表格需要横向滚动时，默认把第一列固定在左边。只改显示，不往笔记里写东西；单张表用列菜单设过「冻结到此列」时以该表为准。"
+        : 'Keep the first column pinned on the left when tables scroll sideways. Display only — nothing is written to your notes; per-table "Freeze up to this column" settings take priority.',
+      type: "toggle",
+    },
+    {
       key: "showHiddenColMarks",
       name: zh ? "显示隐藏列竖线" : "Show hidden column markers",
       desc: zh ? "在隐藏列原来的位置画一条小竖线，点一下就恢复。关掉后，可以从表格菜单的「显示列」恢复。" : "Show a small line where columns are hidden. Click it to restore those columns. With markers off, restore them from Visible columns in the table menu.",

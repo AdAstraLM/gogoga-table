@@ -16,7 +16,7 @@
 import { type ColorMemory } from "../core/color-palette";
 import { createFormatBar } from "../core/format-bar";
 import { type Align, type Calc, CALCS, CELL_COLORS, type CellColor, colName, type ColType, CURRENCIES, FONT_SIZES, fontSizeOk, finishCellText, isDelimiterRow, parseTable, type Rect, ROW_MIN_H, serializeTable, trimCell, type Table, TABLE_DENSITIES, TABLE_STYLES, type TableDensity, type TableStyle, type VAlign } from "../core/table";
-import { firstMovable, headRows, setFolded, setColLock, setFit, canSetHead, crossesHead, MAX_HEAD_ROWS, alignAll, autoWidthAll, bgOf, cellAlignOf, setCellAlign, hasTotal, normalize, setCalc, setOptionColor, fgOf, setFg, fontSizeOf, setFontSize, setTableFontSize, setWide, setWidths, canSortRows, CHECK_RE, duplicateCol, duplicateRow, insertCols, insertRows, sortRows, toggleCheck, toggleTask, editCell, mergedText, shownText, clearAllBg, clearCells, fillRange, setTableLook, type FillDir, isCovered, frozenCols, setFreeze, rowHeightOf, setRowHeight, truncOf, setTrunc, rangeStats, type RangeStats, colCount, deleteCol, deleteRow, insertCol, insertRow, mergeAt, mergeCells, merges, moveCol, moveRow, pasteGrid, rowCount, setAlign, setBg, setCell, setWidth, subTable, unmergeAt, widthOf, setVAlign, vAlignAll, vAlignOf } from "../core/ops";
+import { firstMovable, headRows, setFolded, setColLock, setFit, canSetHead, crossesHead, MAX_HEAD_ROWS, alignAll, autoWidthAll, bgOf, cellAlignOf, setCellAlign, hasTotal, normalize, setCalc, setOptionColor, fgOf, setFg, fontSizeOf, setFontSize, setTableFontSize, setWide, setWidths, canSortRows, CHECK_RE, duplicateCol, duplicateRow, insertCols, insertRows, sortRows, toggleCheck, toggleTask, editCell, mergedText, shownText, clearAllBg, clearCells, fillRange, setTableLook, type FillDir, isCovered, effectiveFrozenCols, frozenCols, PIN_DEFAULTS, setFreeze, rowHeightOf, setRowHeight, truncOf, setTrunc, rangeStats, type RangeStats, colCount, deleteCol, deleteRow, insertCol, insertRow, mergeAt, mergeCells, merges, moveCol, moveRow, pasteGrid, rowCount, setAlign, setBg, setCell, setWidth, subTable, unmergeAt, widthOf, setVAlign, vAlignAll, vAlignOf } from "../core/ops";
 import { filterRows, safeWhileFiltered } from "../core/rowfilter";
 import { CARD_MAX_W, CARD_MIN_W, CARD_WIDTHS, autoCover, cardLabels, cardLayout, cardWidth, hasImage, isCardView, setCardCover, setCardField, setCardView, setCardWidth } from "../core/cards";
 import { hiddenCols, setHidden, visibleCols, withoutHiddenCols, COL_KINDS, type ColKind, colKindOf, colTypeOf, setColKind, setColType } from "../core/ops";
@@ -199,6 +199,9 @@ export interface EditorHost {
   docTitle?(): string;
   /** 认注释里的卡片视图（#33）；不给就一直画成表格（脑图节点里的表格） */
   cards?: boolean;
+  /** 只影响显示。未提供时吸顶开启、默认冻结关闭。 */
+  stickyHeader?: () => boolean;
+  freezeFirstCol?: () => boolean;
   /**
    * 认注释里的撑满（fit:1）：按外层宽度放大缩小铺满。外层宽度不随表格变的地方才能给（正文、备注面板）；
    * 外层跟着表格宽窄走的（脑图节点里的表格）别给，不然越缩越窄。不给就按存的像素显示
@@ -1551,7 +1554,7 @@ export class TableEditor {
    */
   private measureStick(nativeStickyHeader: boolean): Stick {
     const head = this.tableEl.tHead;
-    if (!head) return { kind: "none" };
+    if (!head || !(this.host.stickyHeader?.() ?? PIN_DEFAULTS.stickyHeader)) return { kind: "none" };
     const outer = this.outer;
     if (!outer) return { kind: "js", shift: 0, stuck: false };
     const top = outer.getBoundingClientRect().top;
@@ -1583,6 +1586,7 @@ export class TableEditor {
     const head = this.tableEl.tHead;
     if (s.kind === "none" || !head) {
       this.root.classList.remove("is-stuck", "is-native-stick", "is-sd");
+      if (head) this.moveHead(head, 0);
       return;
     }
     this.root.classList.toggle("is-stuck", s.stuck);
@@ -1717,6 +1721,13 @@ export class TableEditor {
     sc.scrollLeft = this.rtl ? v - (sc.scrollWidth - sc.clientWidth) : v;
   }
 
+  // 布局和滚动用画出来的列数。菜单只读写单表的 frozenCols，取消后恢复全局默认。
+  private displayedFrozen = 0;
+
+  private freezeCount(): number {
+    return effectiveFrozenCols(this.table, this.host.freezeFirstCol?.() ?? PIN_DEFAULTS.freezeFirstCol, this.cardMode());
+  }
+
   private render(): void {
     this.syncDir();
     const doc = this.root.ownerDocument;
@@ -1781,7 +1792,8 @@ export class TableEditor {
     this.headShift = 0;
     const tbody = this.tableEl.appendChild(doc.createElement("tbody"));
     // 冻结前几列（标题列那个开关是冻结 1 列，列菜单能冻结到任意一列）
-    const frz = frozenCols(tb);
+    const frz = this.freezeCount();
+    this.displayedFrozen = frz;
     const freeze = frz > 0;
     this.root.classList.toggle("is-freeze", freeze);
     for (let r = 0; r < rows; r++) {
@@ -1958,7 +1970,7 @@ export class TableEditor {
    * 列宽变了（拖列宽、编辑时自动列宽变宽、按比例缩放）都要重新量
    */
   private placeFrozen(): void {
-    const fz = this.root.classList.contains("is-freeze") ? frozenCols(this.table) : 0;
+    const fz = this.displayedFrozen;
     if (fz <= 1) return;
     const boxes = this.colBoxes();
     // 隐藏的列宽度是 0：从看得见的第一列量起；落在隐藏列上的（横跨它的合并格）按它右边看得见的那列算
@@ -1997,7 +2009,7 @@ export class TableEditor {
 
   /** 冻结的那几列一共多宽（屏幕像素）；没冻结是 0 */
   private frozenWidth(): number {
-    const fz = this.root.classList.contains("is-freeze") ? frozenCols(this.table) : 0;
+    const fz = this.displayedFrozen;
     if (!fz) return 0;
     const vis = this.colBoxes()
       .slice(0, fz)
@@ -2556,7 +2568,7 @@ export class TableEditor {
     let colLeft = left;
     let colRight = right;
     if (frozen) {
-      const fz = frozenCols(this.table);
+      const fz = this.displayedFrozen;
       const fw = this.frozenWidth() / k;
       // 从右到左时冻结列贴在右边：竖的色带右端不伸进它底下
       if (this.rtl) colRight = Math.min(right, x(base.right) - fw);
@@ -2646,7 +2658,7 @@ export class TableEditor {
     const sb = any ? this.selBox() : null;
     this.rangeBox.classList.toggle("is-shown", !!sb);
     if (sb) this.rangeBox.setAttribute("style", `left:${sb.x}px;top:${sb.y}px;width:${sb.w}px;height:${sb.h}px`);
-    this.rangeBox.classList.toggle("is-under-frozen", !!sb && this.root.classList.contains("is-freeze") && (this.rangeRect()?.c1 ?? 0) >= frozenCols(this.table));
+    this.rangeBox.classList.toggle("is-under-frozen", !!sb && this.root.classList.contains("is-freeze") && (this.rangeRect()?.c1 ?? 0) >= this.displayedFrozen);
     // 选区包含表头行：表头格子层级比选区框高（吸顶要盖住正文），框要提到表头上面，不然选中表头看不到框
     this.rangeBox.classList.toggle("is-over-head", !!sb && (this.rangeRect()?.r1 ?? (this.sel?.r ?? 1)) < headRows(this.table));
     this.markCross();
@@ -3356,7 +3368,18 @@ export class TableEditor {
       this.refreshInput();
       this.applyLook();
       this.fitCols();
-      this.markCross();
+      this.stickHeader();
+      const count = this.freezeCount();
+      if (count !== this.displayedFrozen) {
+        // 改全局设置只会在 0 和 1 之间切换，不重建正在编辑的格子。
+        this.displayedFrozen = count;
+        this.root.classList.toggle("is-freeze", count > 0);
+        for (const row of this.grid) {
+          row[0]?.classList.toggle("is-frozen", count > 0);
+          row[0]?.classList.toggle("is-frozen-edge", count > 0);
+        }
+        this.markSel();
+      } else this.markCross();
     });
     // 十字高亮（悬停模式）：鼠标在哪格，就高亮那一格所在的行和列
     this.on(this.tableEl, "pointermove", (ev) => {

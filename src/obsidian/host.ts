@@ -1,5 +1,6 @@
 /** 实时预览、阅读视图共用：用 Obsidian 的能力（Markdown 渲染、图标、设置）拼出编辑器的宿主 */
 
+import { PIN_DEFAULTS } from "../core/ops";
 import { headingCandidates, rankLinkTargets } from "../core/link-rank";
 import { type ColorMemory, pushRecent } from "../core/color-palette";
 import { type App, Component, type HoverParent, Keymap, MarkdownRenderer, MarkdownView, Menu, Notice, Platform, requestUrl, setIcon, stripHeadingForLink, TFile } from "obsidian";
@@ -44,6 +45,8 @@ export interface TableSettings extends SecretSettings {
   hideBlankAbove: boolean;
   /** 表头文字加粗（默认开）：关掉表头行、表头列用常规字重（B 站 SunTinG_） */
   headBold: boolean;
+  stickyHeader: boolean;
+  freezeFirstCol: boolean;
   /** 表头边线上显示隐藏列的恢复标记（默认开） */
   showHiddenColMarks: boolean;
   /** 表格四边加行、加列的「+」各自开关（默认都开）：下边那条容易误点（群友 zhiqiang）可以单独关；加行加列还能用菜单、Tab。
@@ -92,6 +95,7 @@ export const DEFAULT_SETTINGS: TableSettings = {
   hideBlankAbove: false,
   strictStyle: true,
   headBold: true,
+  ...PIN_DEFAULTS,
   showHiddenColMarks: true,
   addTop: true,
   addBottom: true,
@@ -433,6 +437,8 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
       return {
         // 卡片视图（#33）：笔记里的表格都认注释里的 view
         cards: true,
+        stickyHeader: () => settings().stickyHeader,
+        freezeFirstCol: () => settings().freezeFirstCol,
         // 撑满的表（fit:1）按正文宽度铺满：正文、阅读视图的外层宽度不随表格变
         fill: true,
         renderMarkdown: (el, md) => MarkdownRenderer.render(app, withFootnotes(app, src(), md), el, src(), owner),
