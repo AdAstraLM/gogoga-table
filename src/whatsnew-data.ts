@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.64.1",
+  "date": "2026-12-23",
+  "zh": "### 修复\n- 修复手机端宽表格上下滚动时表头吸顶可能失效或被状态栏遮挡的问题；横向冻结列、实时预览与阅读视图均保持正常。",
+  "en": "### Fixed\n- Fixed an issue where sticky table headers on wide tables could fail to stick or sit behind the status bar when scrolling vertically on mobile, while keeping frozen columns working in both Live Preview and Reading view."
+ },
+ {
   "version": "0.64.0",
   "date": "2026-12-23",
   "zh": "### 新增\n- 支持导出表格为 CSV 文件：在整表菜单点「导出为 CSV」，或从命令面板执行「导出当前表格为 CSV」，会在笔记同目录保存带 UTF-8 BOM 的 `.csv` 文件（重名自动递增，桌面端和手机端都可用）。保留全部行列以及合并、公式和合计的显示值，加密格子统一导出为 `••••••`，不会泄露明文。\n- 设置页新增「表头吸顶」（默认开启）和「默认冻结第一列」（默认关闭）两个纯显示开关，不往笔记写入任何标记；单张表显式设置过冻结列时，以该表为准。\n\n### 改进\n- 在手机和平板上，长按单元格里的链接可打开单元格菜单（顶部提供「编辑单元格」），也可以按住继续拖动框选多个格子，不再误触跳转或弹出系统链接菜单；轻点链接仍照常打开。\n\n### 修复\n- 修复触屏上轻点列手柄或行手柄打开菜单时，同一次点击可能误触发菜单命令的问题，并让菜单避开手柄位置弹出。\n- 修复手动调过行高的表格（包括多图表格和第 1 列）拖动列宽边线时无法正常缩窄的问题；图片仍随行高和列宽等比缩小，未调列宽时继续保持自动列宽，且与阅读视图一致。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-16",
   "zh": "### 改进\n- 点过「撑满」（表格菜单里的列宽）的表格会一直跟着页面宽度铺满（微信群反馈）：换大屏、开关侧栏时各列一起放大缩小，不再停在原来的像素宽度、缩在左边。表格注释里会记一个 `\"fit\":1`；像素列宽照样存着，旧版本、别的设备打开还和以前一样。没点过撑满的表格不受影响。\n- 撑满的表格拖列宽时表格还是铺满：只在这条线两边的两列之间挪。拖最右边那条线是改整张表的宽度，会取消撑满。双击列边让这一列按内容定宽，别的列分剩下的；「设置列宽…」也保持总宽不变。\n- 列宽选「自动」「平均」或者锁定列宽，会取消撑满。设置里开着「表格默认撑满页面宽度」时，拖还没设过列宽的表格，也会保持撑满。",
   "en": "### Improved\n- Tables set to **Fit** (under Widths in the table menu) now keep filling the page when it gets wider or narrower (group chat feedback): on a bigger screen, or when you open or close the sidebars, the columns grow or shrink together instead of staying at their old pixel widths. The table remembers this in its comment (`\"fit\":1`); the pixel widths are still saved, so older versions and other devices show it as before. Tables you haven't set to Fit are unchanged.\n- Dragging a column border in a Fit table keeps the table filling the page: only the two columns next to the border change. Dragging the rightmost border sets the table's own width and turns Fit off. Double-clicking a border fits that column to its content and the other columns share the rest; **Set column width…** keeps the total width the same too.\n- Choosing **Auto** or **Even** widths, or locking column widths, turns Fit off. With **Tables fill the page width** on in settings, dragging a column in a table that has no widths yet also keeps it filling the page."
- },
- {
-  "version": "0.57.0",
-  "date": "2026-12-16",
-  "zh": "### 修复\n- 表格在笔记第一行时上面加不了字（B 站反馈）：在表头按 ↑ 会在表格上面补一行，光标放进去，接着打字就行。\n\n### 改进\n- 删表格更顺手（B 站反馈）：在表格下一行的行首按 Backspace（或上一行行尾按 Delete），整张表先被选中、标成红框，再按一次就删掉，⌘Z 能撤回。以前这样按会把那一行接进表格，把表格改坏。全选格子按 Backspace 先清空，格子都空了再按一次也会删表。",
-  "en": "### Fixed\n- You couldn't add text above a table on the first line of a note: pressing ↑ in the header row now adds a line above the table and puts the cursor there.\n\n### Improved\n- Deleting a table is easier: press Backspace at the start of the line below a table (or Delete at the end of the line above) to select the whole table, shown with a red frame; press it again to delete the table (⌘Z undoes). This used to join that line into the table and break it. With all cells selected, Backspace first clears them; pressing it again on an empty table deletes it."
  }
 ];
