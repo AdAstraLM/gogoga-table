@@ -5684,7 +5684,7 @@ export class TableEditor {
       const w = parseFloat(r.col.style.width);
       // 没拖动（按下就松开）：自动宽度的列 style 里没有宽度，w 是 NaN，也算没改
       if (!(Math.abs(w - r.startW) >= 1)) {
-        if (releasedAuto && r.pair < 0 && !widthOf(this.table, r.c)) r.col.style.width = "";
+        if (releasedAuto && r.pair < 0 && !widthOf(this.table, r.c)) r.col.style.removeProperty("width");
         this.fitCols();
         return;
       }
