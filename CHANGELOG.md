@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- Fixed an issue where sticky table headers on wide tables could fail to stick or sit behind the status bar when scrolling vertically on mobile, while keeping frozen columns working in both Live Preview and Reading view.
+
 ## [0.64.0] - 2026-12-23
 
 ### Added
