@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- Added a **Show top-right full-screen button** setting (on by default, #42): turn it off to hide the top-right full-screen button on tables (on both desktop and mobile) while keeping **View full screen** in the top-left table menu. Display only — nothing is written to your notes.
+
 ## [0.64.3] - 2026-12-24
 
 ### Fixed

@@ -443,6 +443,14 @@ function settingSpecs(hasKeychain: boolean): SettingSpec[] {
       type: "edges",
     },
     {
+      key: "showFullscreenBtn",
+      name: zh ? "显示右上角「全屏查看」按钮" : "Show top-right full-screen button",
+      desc: zh
+        ? "在表格右上角显示「全屏查看」按钮。关掉后，仍可从表格左上角菜单里的「全屏查看」打开。只改显示，不往笔记里写东西。"
+        : "Show the View full screen button at the top-right corner of tables. When off, you can still open it from View full screen in the top-left table menu. Display only — nothing is written to your notes.",
+      type: "toggle",
+    },
+    {
       key: "hideBlankAbove",
       name: zh ? "隐藏表格上方的空行" : "Hide the blank line above tables",
       desc: zh

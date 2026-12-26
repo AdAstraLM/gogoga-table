@@ -56,6 +56,8 @@ export interface TableSettings extends SecretSettings {
   addBottom: boolean;
   addLeft: boolean;
   addRight: boolean;
+  /** 表格右上角显示「全屏查看」按钮（默认开，#42）：关掉后仍可从左上角表格设置菜单里的「全屏查看」打开 */
+  showFullscreenBtn: boolean;
   /** 表格样式优先于主题（默认开）：主题给 table / th / td 写了 !important 的边框、底色、文字颜色也压过去 */
   strictStyle: boolean;
   /** 格子左右内边距（像素，默认 10）：嫌格子两边空得多可以调小（#14）；「紧凑」行距时最多 8 */
@@ -102,6 +104,7 @@ export const DEFAULT_SETTINGS: TableSettings = {
   addBottom: true,
   addLeft: true,
   addRight: true,
+  showFullscreenBtn: true,
   cellPadX: 10,
   fontSize: 1,
   align: "left",
@@ -585,6 +588,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
       root.toggleClass("is-no-add-bottom", !settings().addBottom);
       root.toggleClass("is-no-add-left", !settings().addLeft);
       root.toggleClass("is-no-add-right", !settings().addRight);
+      root.toggleClass("is-no-fs-btn", settings().showFullscreenBtn === false);
       // 居中要排的是装表格的那层（实时预览的 .ggt-lp、阅读视图的 .ggt-reading），表格自己的外框跟着表格宽度走、贴左放
       const holder = root.parentElement;
       if (holder?.matches(".ggt-lp, .ggt-reading")) {
