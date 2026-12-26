@@ -6,6 +6,7 @@ import test from "node:test";
 import { evalFormula, formatFx, formulaRefs, FxFail, parseFormula, renameInFormula, type FxEmpty, type FxError } from "../../src/core/formula";
 import {
   checkFormula,
+  clearCells,
   columnNames,
   deleteCol,
   deleteRow,
@@ -15,11 +16,14 @@ import {
   fxCellNote,
   insertCol,
   insertRow,
+  isCalcCell,
   isFxCell,
   moveCol,
   normalize,
   pasteGrid,
+  rangeStats,
   setCalc,
+  setColType,
   setFormula,
   sortRows,
   subTable,
@@ -270,4 +274,97 @@ test("注释里写坏了的公式：读进来照样是计算列，整列留空�
   const n = normalize(t);
   assert.equal(n.cells[1][1], "");
   assert.deepEqual(formulaError(n, 1), { code: "paren" });
+});
+
+test("公式格和合计格行内格式：重算保留外层标记、空结果不留裸标记、嵌套格式仍参与下游计算", () => {
+  let t = T([["商品", "单价", "数量", "金额", "含税"], ["苹果", "12.5", "3", "", ""], ["梨", "8", "2", "", ""], ["桃", "", "4", "", ""]]);
+  t = setFormula(t, 3, "{单价} * {数量}");
+  t = setFormula(t, 4, "{金额} * 1.1");
+  t = setCalc(t, 3, "sum");
+  t = setCalc(t, 4, "sum");
+  t = normalize(editCell(t, 1, 3, "~~==***37.5***==~~"));
+  assert.equal(t.cells[1][3], "~~==***37.5***==~~");
+  assert.equal(t.cells[1][4], "41.25");
+  assert.equal(t.cells[4][3], "53.5");
+  assert.equal(t.cells[4][4], "58.85");
+  // 空结果不留裸标记（缺输入 / 除零 / 公式错误）
+  t = normalize(editCell(t, 3, 3, "**"));
+  assert.equal(t.cells[3][3], "");
+  let div0 = setFormula(T([["a", "b", "c"], ["1", "0", ""]]), 2, "{a}/{b}");
+  div0 = normalize(editCell(div0, 1, 2, "**1**"));
+  assert.equal(div0.cells[1][2], "");
+  let broken = setFormula(T([["a", "b"], ["1", "**1**"]]), 1, "{nope}");
+  broken = normalize(broken);
+  assert.equal(broken.cells[1][1], "");
+  // 改源数据重算保留外层格式
+  t = normalize(editCell(t, 4, 3, "**53.5**"));
+  t = normalize(editCell(t, 1, 2, "4"));
+  assert.equal(t.cells[1][3], "~~==***50***==~~");
+  assert.equal(t.cells[1][4], "55");
+  assert.equal(t.cells[4][3], "**66**");
+  assert.equal(t.cells[4][4], "72.6");
+  // 合计行其他统计方式（avg/max/min）对嵌套格式公式列仍准确；全空数据列合计格不留裸标记
+  let stats = setFormula(T([["a", "b"], ["10", ""], ["20", ""]]), 1, "{a}*1");
+  stats = normalize(editCell(stats, 1, 1, "**==10==**"));
+  stats = normalize(editCell(stats, 2, 1, "~~20~~"));
+  stats = setCalc(stats, 1, "avg");
+  assert.equal(stats.cells[3][1], "15");
+  stats = setCalc(stats, 1, "max");
+  assert.equal(stats.cells[3][1], "20");
+  stats = setCalc(stats, 1, "min");
+  assert.equal(stats.cells[3][1], "10");
+  assert.equal(rangeStats(stats, [{ r: 1, c: 1 }, { r: 2, c: 1 }]).sum, "30");
+  let emptyTotal = setCalc(T([["a", "b"], ["x", ""], ["y", ""]]), 1, "sum");
+  emptyTotal = normalize(editCell(emptyTotal, 3, 1, "**1**"));
+  assert.equal(emptyTotal.cells[3][1], "");
+});
+
+test("数字格式计算列与负货币嵌套引用、clearCells 保护、排序与自动合计标签", () => {
+  // 数字格式计算列（千分位/货币/小数位）及百分比
+  let numFx = setFormula(T([["单价", "数量", "金额", "折后"], ["1200", "3", "", ""], ["-600", "2", "", ""]]), 2, "{单价} * {数量}");
+  numFx = setColType(numFx, 2, { t: "num", g: 1, u: "¥", d: 2 });
+  numFx = setFormula(numFx, 3, "{金额} * 0.5");
+  numFx = setCalc(numFx, 2, "sum");
+  numFx = normalize(numFx);
+  assert.equal(numFx.cells[1][2], "¥3,600.00");
+  assert.equal(numFx.cells[2][2], "-¥1,200.00");
+  numFx = normalize(editCell(numFx, 1, 2, "**¥3,600.00**"));
+  numFx = normalize(editCell(numFx, 2, 2, "==**-¥1,200.00**=="));
+  numFx = normalize(editCell(numFx, 3, 2, "**¥2,400.00**"));
+  assert.equal(numFx.cells[1][3], "1800");
+  assert.equal(numFx.cells[2][3], "-600");
+  numFx = normalize(editCell(numFx, 1, 1, "4"));
+  assert.equal(numFx.cells[1][2], "**¥4,800.00**");
+  assert.equal(numFx.cells[3][2], "**¥3,600.00**");
+  let pctFx = setFormula(T([["a", "b"], ["1", ""]]), 1, "{a}/4");
+  pctFx = setColType(pctFx, 1, { t: "num", p: 1, d: 1 });
+  pctFx = normalize(editCell(normalize(pctFx), 1, 1, "**25.0%**"));
+  pctFx = normalize(editCell(pctFx, 1, 0, "2"));
+  assert.equal(pctFx.cells[1][1], "**50.0%**");
+  // clearCells 不误清公式格与合计格，但仍可清空普通格和合计行标签格；清空源输入格后公式格和合计格归空
+  assert.equal(isCalcCell(numFx, 3, 2), true);
+  assert.equal(isCalcCell(numFx, 3, 0), false);
+  const kept = clearCells(numFx, [{ r: 1, c: 2 }, { r: 3, c: 2 }]);
+  assert.equal(kept, numFx);
+  const clearedLabel = normalize(clearCells(numFx, [{ r: 3, c: 0 }]));
+  assert.equal(clearedLabel.cells[3][0], "");
+  assert.equal(clearedLabel.cells[3][2], "**¥3,600.00**");
+  const clearedInputs = normalize(clearCells(numFx, [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 2, c: 0 }, { r: 2, c: 1 }]));
+  assert.equal(clearedInputs.cells[1][2], "");
+  assert.equal(clearedInputs.cells[3][2], "");
+  // 带外层格式的公式列按数值排序
+  let sortFx = setFormula(T([["名", "值", "结果"], ["a", "9", ""], ["b", "100", ""], ["c", "10", ""]]), 2, "{值}*1");
+  sortFx = normalize(sortFx);
+  sortFx = normalize(editCell(sortFx, 1, 2, "**9**"));
+  sortFx = normalize(editCell(sortFx, 2, 2, "==100=="));
+  sortFx = normalize(editCell(sortFx, 3, 2, "~~10~~"));
+  assert.deepEqual(sortRows(sortFx, 2, false).cells.slice(1).map((r) => r[2]), ["**9**", "~~10~~", "==100=="]);
+  // setCalc 保留自动合计标签的外层格式（**合计** <-> **统计**）
+  const L = { sum: "合计", mixed: "统计" };
+  let lbl = setCalc(T([["名", "单价", "金额"], ["甲", "10", "100"], ["乙", "20", "200"]]), 2, "sum", L);
+  lbl = normalize(editCell(lbl, 3, 0, "**合计**"));
+  lbl = setCalc(lbl, 1, "max", L);
+  assert.equal(lbl.cells[3][0], "**统计**");
+  lbl = setCalc(lbl, 1, null, L);
+  assert.equal(lbl.cells[3][0], "**合计**");
 });

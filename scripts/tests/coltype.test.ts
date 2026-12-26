@@ -3,7 +3,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readDate, readNumber, readProgress, reformatDate, reformatNumber, splitTags, writeDate, formatNumber } from "../../src/core/coltype";
+import { hasOuterMark, readDate, readNumber, readProgress, reformatDate, reformatNumber, splitOuterMarks, splitTags, toggleOuterMark, trimZeros, wrapOuterMarks, writeDate, formatNumber } from "../../src/core/coltype";
 import { colKindOf, colTypeOf, deleteCol, duplicateCol, editCell, insertCol, moveCol, normalize, optionsOf, setCalc, setColKind, setColType, setFormula, subTable } from "../../src/core/ops";
 import { parseMetaLine, parseTable, serializeTable } from "../../src/core/table";
 
@@ -162,4 +162,52 @@ test("数字列小数位改成 3 再改回 1：补出来的 0 去掉，真有的
   assert.equal(u.cells[2][1], "¥35.500");
   u = setColType(u, 1, { t: "num", g: 1, u: "¥", d: 1 });
   assert.equal(u.cells[2][1], "¥35.5");
+});
+
+test("外层行内标记拆分/包裹/切换：单层、多层嵌套、边界防误拆", () => {
+  assert.deepEqual(splitOuterMarks("37.5"), { marks: [], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("**37.5**"), { marks: ["**"], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("*37.5*"), { marks: ["*"], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("~~37.5~~"), { marks: ["~~"], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("==37.5=="), { marks: ["=="], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("__37.5__"), { marks: ["__"], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("_37.5_"), { marks: ["_"], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("`37.5`"), { marks: ["`"], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks("***37.5***"), { marks: ["**", "*"], inner: "37.5" });
+  assert.deepEqual(splitOuterMarks(" ~~==***37.5***==~~ "), { marks: ["~~", "==", "**", "*"], inner: "37.5" });
+  assert.equal(wrapOuterMarks(["~~", "==", "**", "*"], "50"), "~~==***50***==~~");
+  // 空结果不生成裸标记
+  assert.equal(wrapOuterMarks(["**", "=="], ""), "");
+  assert.equal(wrapOuterMarks(["**", "=="], "   "), "   ");
+  // 裸空标记不误拆
+  for (const bare of ["", "   ", "****", "*****", "====", "** **"]) {
+    assert.deepEqual(splitOuterMarks(bare), { marks: [], inner: bare.trim() }, bare);
+  }
+  // 多段独立格式与内部符号不误拆
+  for (const multi of ["**a** 和 **b**", "*a* *b*", "==a== ==b==", "~~a~~ ~~b~~", "**a** *b*", "_a_ _b_", "foo_bar"]) {
+    assert.deepEqual(splitOuterMarks(multi), { marks: [], inner: multi }, multi);
+  }
+  // 合法单个外层标记包含内部符号
+  assert.deepEqual(splitOuterMarks("_foo_bar_"), { marks: ["_"], inner: "foo_bar" });
+  assert.deepEqual(splitOuterMarks("__a_b__"), { marks: ["__"], inner: "a_b" });
+  assert.deepEqual(splitOuterMarks("*2 * 3*"), { marks: ["*"], inner: "2 * 3" });
+  // hasOuterMark / toggleOuterMark（* 与 ** 严格区分、幂等、空串不变）
+  assert.equal(hasOuterMark("**37.5**", "**"), true);
+  assert.equal(hasOuterMark("**37.5**", "*"), false);
+  assert.equal(hasOuterMark("*37.5*", "**"), false);
+  assert.equal(hasOuterMark("*37.5*", "*"), true);
+  assert.equal(hasOuterMark("***37.5***", "**"), true);
+  assert.equal(hasOuterMark("***37.5***", "*"), true);
+  assert.equal(toggleOuterMark("==**50**==", "**", true), "==**50**==");
+  assert.equal(toggleOuterMark("**37.5**", "*", true), "***37.5***");
+  assert.equal(toggleOuterMark("~~==***37.5***==~~", "**", false), "~~==*37.5*==~~");
+  assert.equal(toggleOuterMark("~~==*37.5*==~~", "*", false), "~~==37.5==~~");
+  assert.equal(toggleOuterMark("   ", "**", true), "   ");
+});
+
+test("数字读数、格式化与去零：多层嵌套外层格式保持对称闭合", () => {
+  assert.deepEqual(readNumber("**==1,200.50==**"), { shown: 1200.5, places: 2, pct: false, wrap: "**==" });
+  assert.equal(reformatNumber("**==1200==**", { t: "num", g: 1, u: "¥", d: 2 }), "**==¥1,200.00==**");
+  assert.equal(reformatNumber("~~***12%***~~", { t: "num", p: 1, d: 1 }), "~~***12.0%***~~");
+  assert.equal(trimZeros("**==1.500==**", 1), "**==1.5==**");
 });
