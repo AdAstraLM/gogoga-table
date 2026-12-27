@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.67.0",
+  "date": "2026-12-28",
+  "zh": "### 改进\n- 支持 4 行及更多表头：整表菜单的「表头行数」现提供 `0`～`5`（超过 5 行时额外显示当前行数），注释支持 `0` 或 ≥ 2 的任意整数（至少留一行数据）。在 5 行表头内继续插行时，表头行数和合并区域能正常保存并回读，不再退回 1 行。",
+  "en": "### Improved\n- Support 4 or more header rows: the **Header rows** row in the table menu now offers `0`–`5` (and shows the current count when a table has more than 5), and comments accept any integer `head >= 2` (or `0` for no header) while leaving at least one data row. Inserting rows inside a 5-row header now preserves the header count and merges cleanly instead of reverting to 1 on reload."
+ },
+ {
   "version": "0.66.0",
   "date": "2026-12-27",
   "zh": "### 新增\n- 支持选中连续多行后整体上下拖动调整顺序（#41）：选中多行数据行后，按住任意选中行的行手柄即可整体拖动（桌面端与触屏均可用），单元格样式、行高与块内合并单元格随行移动，放下后保留多行选区，且支持单次撤销与重做。\n\n### 修复\n- 修正多行表头和合计行的拖动边界，表头和合计行不再被误拖或越界拖入；当表格处于搜索筛选状态，或移动会拆开跨界合并单元格时，会阻止移动并提示原因，拖过其他纵向合并单元格时会自动吸附到合并区域外沿。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-19",
   "zh": "### 修复\n- 修复 Android 旧版 WebView（包括 WebView 87）里表格只显示表头、表身被遮住的问题（#39）。",
   "en": "### Fixed\n- Table body rows stay visible on older Android WebViews, including WebView 87 (#39)."
- },
- {
-  "version": "0.61.0",
-  "date": "2026-12-17",
-  "zh": "### 新增\n- 看大图时能临时旋转（gogoga-image#16）：右上角关闭按钮左边多了旋转按钮，点一下顺时针转 90°，转过以后照样能缩放、拖动。只是看的时候转，不改图片文件；切到别的图或关掉就恢复。\n\n### 改进\n- 状态列：编辑时用鼠标点下拉里的选项，直接保存并退出编辑，还选着这一格，和日期列点日历一样。键盘选的步骤不变（Enter 选中，再按 Enter 完成）；多选列点完还能接着挑。\n- 鼠标移到下拉选项上有高亮。\n- 手机和平板上看大图（gogoga-image#16）：左右切换的箭头移到底部、「3 / 7」的两边，不再压在图片上；图片会让开底部这一条。正在打字时打开大图，会先收起键盘和编辑工具条，免得盖住箭头。\n- 看大图时，在按钮上按下、挪到按钮外面再松手，不会再把大图关掉。\n\n### 修复\n- 开着「编辑格子时直接显示格式」时，状态列选中一项后（微信群反馈）下拉列表马上又弹出来、停在第一项，再按 Enter 就换成了第一项。现在选完列表就关掉，存的是选中的那一项。\n- 状态列：格子里已经有值时，进编辑后直接按 Enter 或 Tab，会换成下拉里的第一项；把一个选项的名字打完整再按 Enter 也一样。现在下拉默认高亮格子里现在的值，不挑别的就保持原样。",
-  "en": "### Added\n- Rotate an image while viewing it large (gogoga-image#16): a new button to the left of the close button turns it 90° clockwise per click, and you can still zoom and drag it afterwards. This only affects the current view: the image file isn't changed, and the rotation resets when you switch images or close the viewer.\n\n### Improved\n- Status columns: clicking an option in the dropdown now saves it and finishes editing right away, with the cell still selected, just like clicking a day in a date column. Choosing with the keyboard works as before (Enter picks, Enter again finishes), and multi-select columns still stay open so you can keep picking.\n- Options in the dropdown are highlighted as you move the mouse over them.\n- Viewing images large on phones and tablets (gogoga-image#16): the previous / next arrows are now at the bottom, on either side of \"3 / 7\", so they no longer sit on top of the image, and the image stays clear of that strip. If you were typing when you opened the image, the keyboard and editing toolbar are put away first so they don't cover the arrows.\n- Pressing a button in the image viewer and releasing outside it no longer closes the viewer.\n\n### Fixed\n- With \"Show formatting while editing a cell\" on, choosing an option in a status column (group chat feedback) made the dropdown pop up again with the first option highlighted, so pressing Enter replaced your choice with the first option. The dropdown now stays closed and your choice is saved.\n- Status columns: pressing Enter or Tab right after starting to edit a cell that already had a value replaced it with the first option in the dropdown, and so did typing an option's full name and pressing Enter. The dropdown now starts on the cell's current value, so it stays as it is unless you pick another one."
  }
 ];
