@@ -8,28 +8,51 @@ import { type App, type Editor, type HoverParent, MarkdownView, type TFile } fro
 import type { EditorView } from "@codemirror/view";
 import { activeTableEditor, type TableEditor } from "../editor/editor";
 import { nextFootnoteId } from "./footnote";
+import { type InsertFootnoteCommand, patchCommandCallbacks } from "./insert-footnote-patch";
 import { appendToDoc } from "./live-preview";
-
-interface CommandLike {
-  editorCallback?: (editor: Editor, ctx: unknown) => unknown;
-}
 
 const COMMAND = "editor:insert-footnote";
 
-/** 换掉 Obsidian「插入脚注」命令的 editorCallback；返回恢复原样的函数 */
+function isInTitleOrProperties(view: MarkdownView): boolean {
+  const ae = view.containerEl.ownerDocument?.activeElement;
+  if (!ae) return false;
+  const v = view as unknown as { inlineTitleEl?: Element | null; titleEl?: Element | null };
+  if (ae === v.inlineTitleEl || ae === v.titleEl) return true;
+  return Boolean(ae.closest?.(".inline-title, .view-header-title, .metadata-container"));
+}
+
+function resolveActiveContext(app: App): { editor: Editor; ctx: MarkdownView } | null {
+  const ws = app.workspace as unknown as {
+    activeEditor?: unknown;
+    getActiveViewOfType?: (type: typeof MarkdownView) => MarkdownView | null;
+  };
+  const candidate = ws.activeEditor !== undefined ? ws.activeEditor : ws.getActiveViewOfType?.(MarkdownView);
+  if (!(candidate instanceof MarkdownView)) return null;
+  if (candidate.getMode() !== "source" || isInTitleOrProperties(candidate)) return null;
+  if (!candidate.editor) return null;
+  return { editor: candidate.editor, ctx: candidate };
+}
+
+function matchTableEditor(editor: Editor, ctx: unknown): { view: MarkdownView; ed: TableEditor } | null {
+  if (!(ctx instanceof MarkdownView)) return null;
+  if (ctx.getMode() !== "source" || isInTitleOrProperties(ctx)) return null;
+  const ed = activeTableEditor();
+  if (!ed || !ctx.containerEl.contains(ed.root)) return null;
+  if (!(editor as unknown as { cm?: EditorView }).cm) return null;
+  return { view: ctx, ed };
+}
+
+/** 包装 Obsidian「插入脚注」命令的 editorCheckCallback / checkCallback / editorCallback；返回恢复所有被替换属性的函数 */
 export function patchInsertFootnote(app: App): () => void {
-  const cmd = (app as unknown as { commands?: { commands?: Record<string, CommandLike> } }).commands?.commands?.[COMMAND];
-  const orig = cmd?.editorCallback;
-  if (!cmd || !orig) return () => {};
-  const wrapped = (editor: Editor, ctx: unknown) => {
-    const ed = activeTableEditor();
-    if (ed && ctx instanceof MarkdownView && ctx.containerEl.contains(ed.root) && insertInTable(app, editor, ctx, ed)) return;
-    return orig.call(cmd, editor, ctx);
-  };
-  cmd.editorCallback = wrapped;
-  return () => {
-    if (cmd.editorCallback === wrapped) cmd.editorCallback = orig;
-  };
+  const cmd = (app as unknown as { commands?: { commands?: Record<string, InsertFootnoteCommand<Editor, unknown>> } }).commands?.commands?.[COMMAND];
+  return patchCommandCallbacks(cmd, {
+    canHandle: (editor, ctx) => matchTableEditor(editor, ctx) !== null,
+    handle: (editor, ctx) => {
+      const hit = matchTableEditor(editor, ctx);
+      return hit ? insertInTable(app, editor, hit.view, hit.ed) : false;
+    },
+    resolveContext: () => resolveActiveContext(app),
+  });
 }
 
 /** 光标在表格里时，表格把编辑器命令的快捷键拦下了（keys.ts）：「插入脚注」的快捷键从这里转给命令 */
