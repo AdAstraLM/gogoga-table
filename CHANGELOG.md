@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Improved
+- Support 4 or more header rows: the **Header rows** row in the table menu now offers `0`–`5` (and shows the current count when a table has more than 5), and comments accept any integer `head >= 2` (or `0` for no header) while leaving at least one data row. Inserting rows inside a 5-row header now preserves the header count and merges cleanly instead of reverting to 1 on reload.
+
 ## [0.66.0] - 2026-12-27
 
 ### Added
