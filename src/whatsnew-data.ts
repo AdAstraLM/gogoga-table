@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.65.0",
+  "date": "2026-12-27",
+  "zh": "### 新增\n- 设置页新增「显示右上角『全屏查看』按钮」开关（默认开启，#42）：关掉后不再在表格右上角显示「全屏查看」按钮（桌面端和手机端均生效），仍可从表格左上角菜单顶部的「全屏查看」打开。只改显示，不往笔记写入任何内容。\n\n### 修复\n- 修复公式列和汇总行单元格无法保留外层行内格式（如 `Ctrl/⌘B` 加粗，#43）的问题。\n- 兼容新版 Obsidian（1.16+），修复表格内执行「插入脚注」未被接管导致脚注插到表格外正文的问题。",
+  "en": "### Added\n- Added a **Show top-right full-screen button** setting (on by default, #42): turn it off to hide the top-right full-screen button on tables (on both desktop and mobile) while keeping **View full screen** in the top-left table menu. Display only — nothing is written to your notes.\n\n### Fixed\n- Formula columns and total row cells now preserve outer inline formatting (such as bold via `Ctrl/⌘B`, #43).\n- Adapted to newer Obsidian versions (1.16+) so running **Insert footnote** inside a table inserts the footnote in the cell instead of outside the table in the note body."
+ },
+ {
   "version": "0.64.3",
   "date": "2026-12-24",
   "zh": "### 修复\n- 修复文档只有一张超屏表格且位于首行时，打开或重新打开笔记视口会直接跳到表格中后部而非停在顶部标题位置的问题；长表和宽表打开时均停留在标题与表格顶部，不再出现竖向误跳或横向误右滚。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-17",
   "zh": "### 改进\n- 表注以「注:」「注：」或「Note:」开头、写了好几行时，第二行起悬挂缩进（B 站反馈）：第二行起（连同第一行太长折下来的部分）和第一行「注:」后面的字对齐，不再顶到「注」字底下。实时预览、阅读视图都是这样，表格居中时也一样。只有一行的表注、不是这样开头的表注和以前一样。",
   "en": "### Improved\n- Table notes that start with \"注:\", \"注：\" or \"Note:\" and run over several lines now hang-indent (Bilibili feedback): the second line onward, and any wrapped part of the first line, starts under the text after \"Note:\" instead of under \"Note:\" itself. Works in live preview and reading view, with centered tables too. One-line notes, and notes that don't start this way, look the same as before."
- },
- {
-  "version": "0.59.1",
-  "date": "2026-12-17",
-  "zh": "### 改进\n- 大表格切到阅读视图更快：1000 行 × 20 列的表画出来以后，不再让页面多排四遍版，稳定下来大约快 0.3 秒。滚动、改窗口大小时也少排几遍。\n\n### 修复\n- 笔记改名、移到别的文件夹以后，里面的表格还在用旧名字（微信群反馈）：全屏查看顶上的标题还是旧的（比如「未命名」），格子里的脚注不再显示成上标、点了不跳，阅读视图里能编辑时改格子存不进笔记。现在表格跟着笔记现在的名字走。",
-  "en": "### Improved\n- Big tables open faster in reading view: a 1000 × 20 table no longer makes the page re-lay itself out four extra times right after it's drawn, so it settles about 0.3 seconds sooner. Scrolling and window resizes also skip some of that work.\n\n### Fixed\n- After renaming or moving a note, its tables kept using the old name (group chat feedback): the full-screen view showed the old title (such as \"Untitled\"), footnotes in cells stopped showing as superscripts and didn't jump when clicked, and in an editable reading view, edits to cells weren't saved to the note. Tables now follow the note's current name."
  }
 ];
