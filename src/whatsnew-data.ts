@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.67.1",
+  "date": "2026-12-28",
+  "zh": "### 修复\n- 修复在 Obsidian 1.16 及以上版本中全屏查看表格时，顶部标题栏与关闭按钮可能被官方界面遮挡的问题：手机端打开全屏表格时自动隐藏原生顶部和底部栏、收起输入法与编辑工具栏并禁止误触侧栏滑动，全屏顶栏与卡片也会自动避开状态栏、刘海安全区与窗口悬浮控件。",
+  "en": "### Fixed\n- Fixed an issue where fullscreen tables could be covered by Obsidian 1.16+ UI: mobile native top and bottom bars now hide automatically, active editors blur to dismiss the soft keyboard and toolbar, sidebar edge-swipe gestures are suppressed, and the fullscreen header and close button stay clear of status bars, screen cutouts, and window overlay controls."
+ },
+ {
   "version": "0.67.0",
   "date": "2026-12-28",
   "zh": "### 改进\n- 支持 4 行及更多表头：整表菜单的「表头行数」现提供 `0`～`5`（超过 5 行时额外显示当前行数），注释支持 `0` 或 ≥ 2 的任意整数（至少留一行数据）。在 5 行表头内继续插行时，表头行数和合并区域能正常保存并回读，不再退回 1 行。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-21",
   "zh": "### 新增\n- 在实时预览或源码模式下，右键点正文并选「插入表格」，就能在网格上选择行数和列数。\n- 在整表菜单打开「显示列」，可以集中勾选要显示的列，也可以恢复全部。隐藏列竖线默认显示，可以在插件设置里关闭，之后仍能从清单恢复列。\n\n### 改进\n- 列菜单把五种合计方式排成一行图标，支持悬停提示和键盘选择。已经设置合计的列会多一个「不合计」图标。\n- 「表格默认撑满正文宽度」设置说明了怎样拖动列间分隔线来调整宽度比例，以及怎样用外侧手柄调整整表宽度并退出撑满。",
   "en": "### Added\n- In Live Preview or Source mode, right-click in a note and choose **Insert table**. Pick the number of rows and columns from the grid.\n- Open **Visible columns** from the table menu to choose which columns to show or restore all columns. The hidden column markers are shown by default. You can turn them off in the plugin settings and restore columns from the checklist.\n\n### Improved\n- The column menu puts all five totals in one row, with tooltips and keyboard controls. An icon to clear the total appears when the column has one.\n- The default table width setting explains how to adjust column proportions with the dividers and how to exit fill mode with the outer width handle."
- },
- {
-  "version": "0.61.1",
-  "date": "2026-12-19",
-  "zh": "### 修复\n- 修复 Android 旧版 WebView（包括 WebView 87）里表格只显示表头、表身被遮住的问题（#39）。",
-  "en": "### Fixed\n- Table body rows stay visible on older Android WebViews, including WebView 87 (#39)."
  }
 ];
