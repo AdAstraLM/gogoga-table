@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.68.0",
+  "date": "2026-12-28",
+  "zh": "### 改进\n- 表注字号现在跟随对应表格的基础字号（主题表格字号 × 整表文字大小或全局默认文字大小）按 87.5% 等比缩放，在实时预览、阅读视图和导出 PDF 中始终小于表格基础文字，且不受单个单元格字号影响；修改整表或全局文字大小时，多行表注（如「注:」「Note:」）的悬挂缩进也会按新字号自动重新对齐。",
+  "en": "### Improved\n- Table note font size now scales with the table's base text size (table theme size × whole-table text size or global default text size) at 87.5%, keeping notes strictly smaller than table text across Live Preview, Reading view, and PDF export without being affected by per-cell text sizes. Multi-line hanging indents (for notes starting with `注:` / `Note:`) also re-measure cleanly when the text size changes."
+ },
+ {
   "version": "0.67.2",
   "date": "2026-12-28",
   "zh": "### 修复\n- 修复表格单元格与卡片视图中点击缺少 `href` 的第三方插件内部链接（例如 Tasks 插件的任务来源链接）时，点击事件被误拦截并拉回当前笔记导致无法跳转的问题；正常双链和页内锚点仍照常打开。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-23",
   "zh": "### 新增\n- 支持导出表格为 CSV 文件：在整表菜单点「导出为 CSV」，或从命令面板执行「导出当前表格为 CSV」，会在笔记同目录保存带 UTF-8 BOM 的 `.csv` 文件（重名自动递增，桌面端和手机端都可用）。保留全部行列以及合并、公式和合计的显示值，加密格子统一导出为 `••••••`，不会泄露明文。\n- 设置页新增「表头吸顶」（默认开启）和「默认冻结第一列」（默认关闭）两个纯显示开关，不往笔记写入任何标记；单张表显式设置过冻结列时，以该表为准。\n\n### 改进\n- 在手机和平板上，长按单元格里的链接可打开单元格菜单（顶部提供「编辑单元格」），也可以按住继续拖动框选多个格子，不再误触跳转或弹出系统链接菜单；轻点链接仍照常打开。\n\n### 修复\n- 修复触屏上轻点列手柄或行手柄打开菜单时，同一次点击可能误触发菜单命令的问题，并让菜单避开手柄位置弹出。\n- 修复手动调过行高的表格（包括多图表格和第 1 列）拖动列宽边线时无法正常缩窄的问题；图片仍随行高和列宽等比缩小，未调列宽时继续保持自动列宽，且与阅读视图一致。",
   "en": "### Added\n- Export tables to CSV: choose **Export as CSV** from the table menu or run **Export table as CSV** from the command palette to save a UTF-8 BOM `.csv` file next to the note (numbered automatically if the name already exists; works on desktop and mobile). All rows and columns are exported with displayed values for merged, formula and total cells, while encrypted cells are exported as `••••••` without exposing plaintext.\n- Added **Sticky table header** (on by default) and **Freeze first column by default** (off by default) display settings. Nothing is written to your notes, and per-table freeze settings take priority.\n\n### Improved\n- On phones and tablets, long-pressing a link in a cell now opens the cell menu (with **Edit cell** at the top) and lets you drag to select multiple cells, without opening the link or the system link menu. A short tap still opens the link as before.\n\n### Fixed\n- Tapping a column or row handle on touch screens no longer triggers a command in the newly opened menu during the same tap, and the menu opens clear of the handle.\n- Fixed an issue where dragging column borders could not narrow columns in tables with manually resized rows (including tables with multiple images and the first column). Images still scale down proportionally, automatic widths stay intact until resized, and Live Preview matches Reading view."
- },
- {
-  "version": "0.63.0",
-  "date": "2026-12-22",
-  "zh": "### 改进\n- 手动调小行高时，单元格里的图片会等比缩小，完整显示。原有列宽、图片链接和嵌入宽度设置保持不变。\n- 单元格现在能按 `<font color>` 和 `<font style>` 显示文字颜色。颜色格式只读，保留原始 Markdown，也不会再把颜色值误认成 `#标签`。\n\n### 修复\n- 修复了运行中更新或重载插件后，笔记被外部程序清空时可能不弹出恢复提示的问题。",
-  "en": "### Improved\n- When you make a row shorter, images in its cells scale down proportionally to show the whole image. The column width, image links and embed width settings stay unchanged.\n- Cells now display text colors from `<font color>` and `<font style>` as read-only formatting. The original Markdown stays intact, and color codes no longer appear as tags.\n\n### Fixed\n- After a plugin update or reload while the app was running, the recovery prompt could fail to appear if another app emptied a note."
  }
 ];

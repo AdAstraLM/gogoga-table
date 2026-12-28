@@ -4,6 +4,8 @@ gogoga Table 每个版本的主要变化都记在这里。格式参照 [Keep a C
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-28
+
 ### 改进
 - 表注字号现在跟随对应表格的基础字号（主题表格字号 × 整表文字大小或全局默认文字大小）按 87.5% 等比缩放，在实时预览、阅读视图和导出 PDF 中始终小于表格基础文字，且不受单个单元格字号影响；修改整表或全局文字大小时，多行表注（如「注:」「Note:」）的悬挂缩进也会按新字号自动重新对齐。
 
@@ -933,7 +935,8 @@ gogoga Table 每个版本的主要变化都记在这里。格式参照 [Keep a C
 ### 新增
 - 第一个版本：实时预览和阅读视图里的 Markdown 表格换成 Notion 风格的表格。点格子编辑，Enter / Tab 跳格，加行加列，行列手柄和右键菜单，拖列宽，七种底色，三套样式和两档行距；手机上点一下编辑、长按出菜单。选一片格子一起设底色、对齐、清空；和 Excel、飞书、网页互相复制粘贴；合并单元格；拖动行列手柄调整顺序；长表格表头吸顶，宽表格左右有滚动提示。下拉填充；表格左上角菜单（单表样式、三线表、标题列、整表对齐、平均分布列宽、撑满页面）；按列排序；复制行列、一次插入多行；勾选框；文字颜色；合计行；状态列；编辑格子时的格式快捷键和 [[ 链接、# 标签补全；插入表格、文字转表格等命令。复制带样式的 HTML。兼容 Advanced Tables 的公式注释和块标识。文件仍是标准 Markdown 表格，列宽、颜色、合并等存在表格下面的一行注释里。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-table/compare/0.67.2...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-table/compare/0.68.0...HEAD
+[0.68.0]: https://github.com/JackWeiGogoga/gogoga-table/compare/0.67.2...0.68.0
 [0.67.2]: https://github.com/JackWeiGogoga/gogoga-table/compare/0.67.1...0.67.2
 [0.67.1]: https://github.com/JackWeiGogoga/gogoga-table/compare/0.67.0...0.67.1
 [0.67.0]: https://github.com/JackWeiGogoga/gogoga-table/compare/0.66.0...0.67.0
