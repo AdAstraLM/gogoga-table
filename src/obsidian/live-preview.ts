@@ -163,6 +163,7 @@ class TableWidget extends WidgetType {
     // 沿用的元素可能是别的缩进层数的表格留下的（比如换了笔记，同一位置原来是顶格的表）：缩进跟着这一张走
     this.place(dom);
     editor.update(this.table);
+    queueAlign(dom);
     this.editor = editor;
     this.dom = dom;
     return true;

@@ -5,6 +5,8 @@
  * 什么时候量：表格挂上或改设置时（host.ts 的 style）、表格大小变了（拖列宽、窗口变宽窄）、实时预览里改了字（标题、表注的行会换）、
  * 阅读视图里标题、表注那一段画出来时。
  *
+ * 表注字号跟随对应表格（B 站 ZhangLe 2026-12-28）：表注字号按对应表格的基础字号（--ggt-tsize × --ggt-fs）乘以 CAP_NOTE_SCALE，
+ * 写进 --ggt-cap-size（px），不跟单个格子的 --ggt-fz 走，确保表注始终严格小于表格基础字号。
  * 表注悬挂缩进（B 站 ZhangLe 2026-12-17）：表注写了好几行、第一行以「注:」「注：」（或 Note: / Notes:，大小写不论）开头时，
  * 第二行起（连同第一行折下来的部分）从「注:」后面开始，和冒号后面的字对齐。宽度按「注:」连同后面的空格实际画出来的宽度量
  * （--ggt-cap-hang），不写死字数；只有一行、不以「注」开头的照旧。笔记里的字不动
@@ -17,11 +19,33 @@ import { hangPrefixLength } from "../core/caption";
 const CAP = ".ggt-cap-title, .ggt-cap-note";
 const HOLDER = ".ggt-lp, .ggt-reading";
 
-/** 标题、表注所在的那一块（实时预览是 .cm-content 的一行，阅读视图是 .markdown-preview-section 下面的一段） */
-function blockOf(e: HTMLElement): HTMLElement | null {
+/** 表注字号相对表格基础字号（--ggt-tsize × --ggt-fs）的比例，与 Obsidian --font-smaller（0.875em）一致 */
+export const CAP_NOTE_SCALE = 0.875;
+
+/** 解析 CSS px 长度为正有限数值；非 px 或无效值返回 0 */
+export function parsePx(raw: string | null | undefined): number {
+  const s = (raw ?? "").trim();
+  if (!s.endsWith("px")) return 0;
+  const v = parseFloat(s);
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+/** 按表格基础字号（--ggt-tsize、--ggt-fs，必要时回退到 .ggt-table 计算字号）算出表注字号（px），保证严格小于基础字号 */
+export function capNoteFontSize(rawTsize: string, rawFs: string, fallbackTableFontSize = ""): number {
+  const tsize = parsePx(rawTsize) || parsePx(fallbackTableFontSize);
+  if (!tsize) return 0;
+  const parsedFs = parseFloat((rawFs ?? "").trim());
+  const fs = Number.isFinite(parsedFs) && parsedFs > 0 ? parsedFs : 1;
+  const base = tsize * fs;
+  const note = Math.round(base * CAP_NOTE_SCALE * 100) / 100;
+  return note < base ? note : Math.max(0.01, Math.floor(base * 100 - 1) / 100);
+}
+
+/** 标题、表注所在的那一块（实时预览是 .cm-content 的一行，阅读视图是 .markdown-preview-section / .markdown-rendered / scope 下面的一段） */
+function blockOf(e: HTMLElement, scope?: HTMLElement | null): HTMLElement | null {
   if (e.matches(".cm-line")) return e;
   let b: HTMLElement | null = e;
-  while (b && !b.parentElement?.matches(".markdown-preview-section, .markdown-rendered")) b = b.parentElement;
+  while (b && b.parentElement !== scope && !b.parentElement?.matches(".markdown-preview-section, .markdown-rendered")) b = b.parentElement;
   return b;
 }
 
@@ -31,8 +55,8 @@ function holderIn(b: Element): HTMLElement | null {
 }
 
 /** 标题往下找、表注往上找这张表：中间只隔空行、被藏起来的注释行和别的表注行 */
-function tableFor(e: HTMLElement): HTMLElement | null {
-  const b = blockOf(e);
+function tableFor(e: HTMLElement, scope?: HTMLElement | null): HTMLElement | null {
+  const b = blockOf(e, scope);
   if (!b) return null;
   const down = e.matches(".ggt-cap-title");
   let n = down ? b.nextElementSibling : b.previousElementSibling;
@@ -44,6 +68,22 @@ function tableFor(e: HTMLElement): HTMLElement | null {
     n = down ? n.nextElementSibling : n.previousElementSibling;
   }
   return null;
+}
+
+/** 表注字号（px）：按对应表格的基础字号（--ggt-tsize × --ggt-fs）算，不耦合单个格子的 --ggt-fz */
+function noteSizeOf(holder: HTMLElement): number {
+  const root = holder.querySelector<HTMLElement>(".ggt");
+  if (!root || !root.isConnected) return 0;
+  const win = root.win;
+  const cs = win.getComputedStyle(root);
+  const rawTsize = cs.getPropertyValue("--ggt-tsize");
+  const rawFs = cs.getPropertyValue("--ggt-fs");
+  let fallback = "";
+  if (!parsePx(rawTsize)) {
+    const tableEl = root.querySelector<HTMLElement>(".ggt-table");
+    if (tableEl) fallback = win.getComputedStyle(tableEl).fontSize;
+  }
+  return capNoteFontSize(rawTsize, rawFs, fallback);
 }
 
 /** 这一块字里前 n 个字（不算开头的空白文字节点）画出来有多宽：第 n 个字的左边减第一个字的左边，同一排上量 */
@@ -105,12 +145,13 @@ function insets(e: HTMLElement, holder: HTMLElement): [number, number] {
  * 实时预览：.cm-line 的属性归 CodeMirror 管（直接改 style 会在下次重画时被清掉），边距要走行装饰的 attributes。
  * 这里单独一个字段，只放「第几行加多少边距」，量好了发一个 effect 换掉；改字时跟着改动挪位置，接着再量一遍
  */
-/** h：表注悬挂缩进的宽度（这段表注每一行都有）；first：表注第一行（第一行用负的首行缩进把「注:」拉回来）；base：这一行原来的左内边距 */
-type Inset = { pos: number; l: number; r: number; h: number; first: boolean; base: number };
+/** h：表注悬挂缩进的宽度（这段表注每一行都有）；sz：表注字号（px）；first：表注第一行（第一行用负的首行缩进把「注:」拉回来）；base：这一行原来的左内边距 */
+type Inset = { pos: number; l: number; r: number; h: number; sz: number; first: boolean; base: number };
 const setInsets = StateEffect.define<Inset[]>();
 function insetDeco(it: Inset): Decoration {
   const style: string[] = [];
   if (it.l || it.r) style.push(`--ggt-cap-l: ${it.l}px; --ggt-cap-r: ${it.r}px`);
+  if (it.sz) style.push(`--ggt-cap-size: ${it.sz}px`);
   if (it.h) style.push(`--ggt-cap-base: ${it.base}px; --ggt-cap-hang: ${it.h}px`);
   return Decoration.line({ attributes: { style: style.join("; "), ...(it.h && it.first ? { class: "ggt-cap-hang-first" } : {}) } });
 }
@@ -133,7 +174,7 @@ const insetField = StateField.define<{ list: Inset[]; deco: DecorationSet }>({
 export const capInsetField = insetField;
 
 /** 量好这一片里所有标题、表注，再一起写（先读后写，不来回触发排版） */
-export function alignCaptionsIn(scope: HTMLElement | null): void {
+export function alignCaptionsIn(scope: HTMLElement | null, pass = 0): void {
   if (!scope) return;
   const caps = Array.from(scope.querySelectorAll<HTMLElement>(CAP));
   const view = scope.matches(".cm-content") ? EditorView.findFromDOM(scope) : null;
@@ -144,43 +185,79 @@ export function alignCaptionsIn(scope: HTMLElement | null): void {
     const plain = scope.querySelector<HTMLElement>(":scope > .cm-line:not(.ggt-cap-note):not(.ggt-cap-title)");
     const base = plain ? parseFloat(plain.win.getComputedStyle(plain).paddingInlineStart) || 0 : 0;
     let hang = 0;
+    let sz = 0;
+    let remeasureHang = false;
     for (const e of caps) {
-      const h = tableFor(e);
+      const h = tableFor(e, scope);
       const [l, r] = h ? insets(e, h) : [0, 0];
       const note = e.matches(".ggt-cap-note");
       const first = note && !e.previousElementSibling?.matches(".ggt-cap-note");
-      if (!note) hang = 0;
-      else if (first) hang = lpHang(e);
-      if (!l && !r && !hang) continue;
+      if (!note) {
+        hang = 0;
+        sz = 0;
+      } else if (first) {
+        sz = h ? noteSizeOf(h) : 0;
+        const hasHang = !!e.nextElementSibling?.matches(".ggt-cap-note") && hangPrefixLength(e.textContent ?? "") > 0;
+        hang = hasHang ? lpHang(e) : 0;
+        if (hasHang && parsePx(e.style.getPropertyValue("--ggt-cap-size")) !== sz) remeasureHang = true;
+      }
+      if (!l && !r && !hang && !sz) continue;
       let pos: number;
       try {
         pos = view.state.doc.lineAt(view.posAtDOM(e)).from;
       } catch {
         continue;
       }
-      list.push({ pos, l, r, h: note ? hang : 0, first, base });
+      list.push({ pos, l, r, h: note ? hang : 0, sz: note ? sz : 0, first, base });
     }
     list.sort((a, b) => a.pos - b.pos);
     const cur = view.state.field(insetField).list;
-    const same = cur.length === list.length && cur.every((c, i) => c.pos === list[i].pos && c.l === list[i].l && c.r === list[i].r && c.h === list[i].h && c.first === list[i].first && c.base === list[i].base);
-    if (!same) view.dispatch({ effects: setInsets.of(list) });
+    const same =
+      cur.length === list.length &&
+      cur.every(
+        (c, i) =>
+          c.pos === list[i].pos &&
+          c.l === list[i].l &&
+          c.r === list[i].r &&
+          c.sz === list[i].sz &&
+          (c.h === list[i].h || (c.h > 0 && list[i].h > 0 && Math.abs(c.h - list[i].h) < 0.1)) &&
+          c.first === list[i].first &&
+          c.base === list[i].base,
+      );
+    if (!same) {
+      view.dispatch({ effects: setInsets.of(list) });
+      // 首行 --ggt-cap-size 刚变：CM6 已同步更新 .cm-line 的 style，立即按新字号重测一次悬挂缩进（最多重测一次）
+      if (pass === 0 && remeasureHang) alignCaptionsIn(scope, 1);
+    }
     return;
   }
   if (!caps.length) return;
+  // 先读后写：先同步 --ggt-cap-size / --ggt-cap-l / --ggt-cap-r，再按新字号实测悬挂缩进
   const todo = caps.map((e) => {
-    const h = tableFor(e);
-    return [e, h ? insets(e, h) : ([0, 0] as [number, number]), e.matches(".ggt-cap-note") ? readingHang(e) : 0] as const;
+    const h = tableFor(e, scope);
+    const note = e.matches(".ggt-cap-note");
+    return [e, h ? insets(e, h) : ([0, 0] as [number, number]), note && h ? noteSizeOf(h) : 0, note] as const;
   });
-  for (const [e, [l, r], hang] of todo) {
-    if (hang) e.style.setProperty("--ggt-cap-hang", `${hang}px`);
-    else e.style.removeProperty("--ggt-cap-hang");
+  for (const [e, [l, r], sz] of todo) {
+    if (sz) {
+      const val = `${sz}px`;
+      if (e.style.getPropertyValue("--ggt-cap-size") !== val) e.style.setProperty("--ggt-cap-size", val);
+    } else if (e.style.getPropertyValue("--ggt-cap-size")) e.style.removeProperty("--ggt-cap-size");
     if (l || r) {
-      e.style.setProperty("--ggt-cap-l", `${l}px`);
-      e.style.setProperty("--ggt-cap-r", `${r}px`);
+      const lv = `${l}px`, rv = `${r}px`;
+      if (e.style.getPropertyValue("--ggt-cap-l") !== lv) e.style.setProperty("--ggt-cap-l", lv);
+      if (e.style.getPropertyValue("--ggt-cap-r") !== rv) e.style.setProperty("--ggt-cap-r", rv);
     } else {
-      e.style.removeProperty("--ggt-cap-l");
-      e.style.removeProperty("--ggt-cap-r");
+      if (e.style.getPropertyValue("--ggt-cap-l")) e.style.removeProperty("--ggt-cap-l");
+      if (e.style.getPropertyValue("--ggt-cap-r")) e.style.removeProperty("--ggt-cap-r");
     }
+  }
+  const hangs = todo.map(([e, , , note]) => [e, note ? readingHang(e) : 0] as const);
+  for (const [e, hang] of hangs) {
+    if (hang) {
+      const cur = parsePx(e.style.getPropertyValue("--ggt-cap-hang"));
+      if (!cur || Math.abs(cur - hang) >= 0.1) e.style.setProperty("--ggt-cap-hang", `${hang}px`);
+    } else if (e.style.getPropertyValue("--ggt-cap-hang")) e.style.removeProperty("--ggt-cap-hang");
   }
 }
 
