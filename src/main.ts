@@ -13,6 +13,7 @@ import { fillImages, imageSrcToFile } from "./editor/editor";
 import { localUrl, saveClipImage } from "./obsidian/host";
 import { DEFAULT_SETTINGS, footnoteBackref, makeFactory, type TableHostFactory, type TableSettings } from "./obsidian/host";
 import { livePreviewTables } from "./obsidian/live-preview";
+import { queueAlign } from "./obsidian/cap-align";
 import { readingProcessor } from "./obsidian/reading";
 import { patchInsertFootnote } from "./obsidian/insert-footnote";
 import { changeMasterPassword, forgetMasterPassword, keychain } from "./obsidian/secret";
@@ -258,6 +259,13 @@ export default class TablePlugin extends Plugin {
       icon: "download",
       checkCallback: (checking) => this.runExportCsv(checking),
     });
+    this.registerEvent(this.app.workspace.on("css-change", () => {
+      if (!this.settings.enabled || this.unloaded) return;
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        if (!(leaf.view instanceof MarkdownView)) return;
+        leaf.view.containerEl.querySelectorAll<HTMLElement>(".cm-content, .markdown-preview-sizer").forEach((scope) => queueAlign(scope));
+      });
+    }));
     // 打开着的笔记重画一遍：已经渲染好的阅读视图不会自己再跑一遍后处理
     this.app.workspace.onLayoutReady(() => {
       // 选中格子时「插入脚注」插进格子（#27）

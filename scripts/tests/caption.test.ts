@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { capHash, captionLines, hangPrefixLength, setCaption } from "../../src/core/caption";
+import { CAP_NOTE_SCALE, capNoteFontSize, parsePx } from "../../src/obsidian/cap-align";
 import { findTables } from "../../src/core/find";
 
 // 表标题、表注（ZhangLe、大脑袋范同学）：普通一行字 + 注释里记指纹
@@ -98,4 +99,38 @@ test("表注悬挂缩进：不以「注」开头、只有「注:」、注后面�
   assert.equal(hangPrefixLength("备注：x"), 0);
   assert.equal(hangPrefixLength("Notebook: x"), 0);
   assert.equal(hangPrefixLength(""), 0);
+});
+
+test("parsePx 仅解析正有限 px 长度", () => {
+  assert.equal(parsePx("15px"), 15);
+  assert.equal(parsePx(" 13.995px "), 13.995);
+  assert.equal(parsePx("0.93em"), 0);
+  assert.equal(parsePx("inherit"), 0);
+  assert.equal(parsePx("0px"), 0);
+  assert.equal(parsePx("-4px"), 0);
+  assert.equal(parsePx(""), 0);
+  assert.equal(parsePx(null), 0);
+});
+
+test("capNoteFontSize 覆盖默认五档、极端值、主题回退与严格小于约束", () => {
+  assert.equal(CAP_NOTE_SCALE, 0.875);
+  for (const fs of [0.5, 0.75, 0.85, 1, 1.15, 1.3, 3]) {
+    const base = 15 * fs;
+    const note = capNoteFontSize("15px", fs === 1 ? "" : String(fs));
+    assert.ok(note > 0 && note < base, `fs=${fs}: note=${note}, base=${base}`);
+    assert.ok(Math.abs(note - base * 0.875) <= 0.01, `fs=${fs}: note=${note}, expected=${base * 0.875}`);
+  }
+  // 主题（如 Cupertino）按 13.995px、回退到 .ggt-table 计算字号（如 Catppuccin inherit 或不支持 @property）
+  const cup = capNoteFontSize("13.995px", "0.75");
+  assert.ok(cup > 0 && cup < 13.995 * 0.75);
+  assert.equal(capNoteFontSize("0.93em", "0.85", "16px"), 11.9);
+  assert.equal(capNoteFontSize("inherit", "1", "14px"), 12.25);
+  // 离屏/空值返回 0；非法 fs 回退到 1
+  assert.equal(capNoteFontSize("", "0.85"), 0);
+  assert.equal(capNoteFontSize("0px", "1"), 0);
+  assert.equal(capNoteFontSize("15px", "bad"), 13.13);
+  assert.equal(capNoteFontSize("15px", "-2"), 13.13);
+  // 极小正值也保持严格小于基础字号
+  assert.ok(capNoteFontSize("0.02px", "1") < 0.02);
+  assert.equal(capNoteFontSize("0.01px", "1"), 0.01);
 });

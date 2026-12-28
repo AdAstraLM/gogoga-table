@@ -15,7 +15,7 @@ import { parseRef, type Table } from "../core/table";
 import { merges } from "../core/ops";
 import { canIndent, indentTable } from "../core/indent";
 import { canCaption, captionLines } from "../core/caption";
-import { queueAlignAttached } from "./cap-align";
+import { alignCaptionsIn, queueAlign, queueAlignAttached } from "./cap-align";
 import { type EditorHost, sameTable, TableEditor } from "../editor/editor";
 import type { TableHostFactory } from "./host";
 
@@ -273,9 +273,9 @@ async function exportProcessor(
       else sized.push([editor, table.meta.fit === 1]);
     }
   }
-  if (!sized.length) return;
-  await Promise.all(local);
+  if (sized.length || (caps && local.length)) await Promise.all(local);
   for (const [editor, full] of sized) fitWidths(editor.root, full);
+  if (caps) alignCaptionsIn(el);
 }
 
 /**
@@ -580,6 +580,7 @@ function refreshAbove(el: HTMLElement, lines: string[], lineStart: number, lineE
         if (editor && sameCells(editor.getTable(), table)) {
           editor.update(table);
           h.toggleClass("is-noted", captionLines(lines, block).note !== null);
+          queueAlign(h);
           return;
         }
       }
@@ -698,6 +699,7 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
         // 设置「阅读视图里表格只读」（默认开）：和 Obsidian 的阅读视图一致，点格子不进编辑、没有手柄和加号
         readonly: factory.readingReadonly(),
         onChange: (next, prev) => {
+          queueAlign(holder);
           const file = app.vault.getAbstractFileByPath(src());
           if (!(file instanceof TFile)) return;
           const near = embed ? block.start : (ctx.getSectionInfo(el)?.lineStart ?? block.start);
@@ -715,6 +717,7 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
               // 没写成（文件在别处改过）：换回改之前的样子，和文件对得上
               if (!written) {
                 editor.update(prev);
+                queueAlign(holder);
                 return;
               }
               // 写成了：Obsidian 会给新内容重新渲染一段，这一段被换下来后按原来的文字缓存着，以后可能被复用。

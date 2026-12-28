@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Improved
+- Table note font size now scales with the table's base text size (table theme size × whole-table text size or global default text size) at 87.5%, keeping notes strictly smaller than table text across Live Preview, Reading view, and PDF export without being affected by per-cell text sizes. Multi-line hanging indents (for notes starting with `注:` / `Note:`) also re-measure cleanly when the text size changes.
+
 ## [0.67.2] - 2026-12-28
 
 ### Fixed
