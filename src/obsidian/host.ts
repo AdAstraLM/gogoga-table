@@ -14,6 +14,7 @@ import type { SecretBox } from "../core/secret-box";
 import { cleanPresets, type OptionPreset } from "../core/options";
 import { watchTable } from "./cap-align";
 import { saveCsvFile } from "./export-csv";
+import { openLinkIfNonEmpty } from "./open-link";
 
 export interface TableSettings extends SecretSettings {
   /** 接管 Markdown 表格（关掉就完全是 Obsidian 原生表格） */
@@ -456,7 +457,13 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
         exportCsv: (csv) => void saveCsvFile(app, src(), csv),
         // 格子里的双链：照 Obsidian 的习惯，⌘/Ctrl 点在新标签打开，⌘⌥ 点在右侧分屏
         openLink: (href, ev) => {
-          void app.workspace.openLinkText(href, src(), Keymap.isModEvent(ev));
+          openLinkIfNonEmpty(
+            href,
+            ev,
+            (linktext, sourcePath, newLeaf) => app.workspace.openLinkText(linktext, sourcePath, newLeaf),
+            src,
+            (e: MouseEvent) => Keymap.isModEvent(e),
+          );
         },
         // 悬停预览：和 Obsidian 自己的表格一样，格子里的链接按「预览模式」算（默认不用按 ⌘/Ctrl，按「页面预览」设置）。
         // Obsidian 在外层也会给渲染出来的链接弹一次，不拦住就弹出两个叠在一起
