@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.67.2",
+  "date": "2026-12-28",
+  "zh": "### 修复\n- 修复表格单元格与卡片视图中点击缺少 `href` 的第三方插件内部链接（例如 Tasks 插件的任务来源链接）时，点击事件被误拦截并拉回当前笔记导致无法跳转的问题；正常双链和页内锚点仍照常打开。",
+  "en": "### Fixed\n- Fixed an issue where clicking plugin-rendered internal links without an `href` (such as Tasks backlinks) inside table cells or card view was intercepted and redirected back to the current note instead of navigating; regular wikilinks and in-note anchors continue to open as expected."
+ },
+ {
   "version": "0.67.1",
   "date": "2026-12-28",
   "zh": "### 修复\n- 修复在 Obsidian 1.16 及以上版本中全屏查看表格时，顶部标题栏与关闭按钮可能被官方界面遮挡的问题：手机端打开全屏表格时自动隐藏原生顶部和底部栏、收起输入法与编辑工具栏并禁止误触侧栏滑动，全屏顶栏与卡片也会自动避开状态栏、刘海安全区与窗口悬浮控件。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-22",
   "zh": "### 改进\n- 手动调小行高时，单元格里的图片会等比缩小，完整显示。原有列宽、图片链接和嵌入宽度设置保持不变。\n- 单元格现在能按 `<font color>` 和 `<font style>` 显示文字颜色。颜色格式只读，保留原始 Markdown，也不会再把颜色值误认成 `#标签`。\n\n### 修复\n- 修复了运行中更新或重载插件后，笔记被外部程序清空时可能不弹出恢复提示的问题。",
   "en": "### Improved\n- When you make a row shorter, images in its cells scale down proportionally to show the whole image. The column width, image links and embed width settings stay unchanged.\n- Cells now display text colors from `<font color>` and `<font style>` as read-only formatting. The original Markdown stays intact, and color codes no longer appear as tags.\n\n### Fixed\n- After a plugin update or reload while the app was running, the recovery prompt could fail to appear if another app emptied a note."
- },
- {
-  "version": "0.62.0",
-  "date": "2026-12-21",
-  "zh": "### 新增\n- 在实时预览或源码模式下，右键点正文并选「插入表格」，就能在网格上选择行数和列数。\n- 在整表菜单打开「显示列」，可以集中勾选要显示的列，也可以恢复全部。隐藏列竖线默认显示，可以在插件设置里关闭，之后仍能从清单恢复列。\n\n### 改进\n- 列菜单把五种合计方式排成一行图标，支持悬停提示和键盘选择。已经设置合计的列会多一个「不合计」图标。\n- 「表格默认撑满正文宽度」设置说明了怎样拖动列间分隔线来调整宽度比例，以及怎样用外侧手柄调整整表宽度并退出撑满。",
-  "en": "### Added\n- In Live Preview or Source mode, right-click in a note and choose **Insert table**. Pick the number of rows and columns from the grid.\n- Open **Visible columns** from the table menu to choose which columns to show or restore all columns. The hidden column markers are shown by default. You can turn them off in the plugin settings and restore columns from the checklist.\n\n### Improved\n- The column menu puts all five totals in one row, with tooltips and keyboard controls. An icon to clear the total appears when the column has one.\n- The default table width setting explains how to adjust column proportions with the dividers and how to exit fill mode with the outer width handle."
  }
 ];
