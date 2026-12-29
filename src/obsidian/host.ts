@@ -15,6 +15,9 @@ import { cleanPresets, type OptionPreset } from "../core/options";
 import { watchTable } from "./cap-align";
 import { saveCsvFile } from "./export-csv";
 import { openLinkIfNonEmpty } from "./open-link";
+import { DEFAULT_FORMAT_BAR, FORMAT_HIGHLIGHT_COLORS, FORMAT_TEXT_COLORS, resolveFormatColors } from "./format-bar-config";
+
+export { FORMAT_HIGHLIGHT_COLORS, FORMAT_TEXT_COLORS };
 
 export interface TableSettings extends SecretSettings {
   /** 接管 Markdown 表格（关掉就完全是 Obsidian 原生表格） */
@@ -25,7 +28,7 @@ export interface TableSettings extends SecretSettings {
   density: "comfortable" | "compact";
   /** 十字高亮：选中（或悬停）格子时整行整列铺一层淡色；默认关 */
   crosshair: "off" | "select" | "hover";
-  /** 编辑格子时选中文字浮出格式栏（加粗、颜色、荧光笔……）；默认关 */
+  /** 编辑格子时选中文字浮出格式栏（加粗、颜色、荧光笔……）；默认开 */
   formatBar: boolean;
   /** 编辑格子时直接显示格式（加粗、颜色、荧光笔），标签藏起来；默认关 */
   richEdit: boolean;
@@ -77,17 +80,13 @@ export interface TableSettings extends SecretSettings {
   colorMemory?: { last?: Record<string, string>; recent?: Record<string, string[]> };
 }
 
-/** 格式栏的颜色：和 gogoga Mind Map 的默认「常用文字颜色 / 荧光笔颜色」一样 */
-export const FORMAT_TEXT_COLORS = ["#e03e3e", "#2f80ed", "#27ae60"];
-export const FORMAT_HIGHLIGHT_COLORS = ["#ffd43b99", "#69db7c99", "#ff8fab99"];
-
 export const DEFAULT_SETTINGS: TableSettings = {
   enabled: true,
   preset: "default",
   zebra: false,
   density: "comfortable",
   crosshair: "off",
-  formatBar: false,
+  formatBar: DEFAULT_FORMAT_BAR,
   richEdit: false,
   smartDate: true,
   clickEdit: false,
@@ -528,10 +527,9 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
         smartDate: () => settings().smartDate,
         secrets: () => secrets,
         confirm: (message, ok) => confirmBox(app, message, ok),
-        // 设置「编辑格子时选中文字显示格式栏」打开才出；在 gogoga Mind Map 的备注编辑框里不看设置，一直出：
+        // 设置「编辑格子时选中文字显示格式栏」打开才出（默认开）；在 gogoga Mind Map 的备注编辑框里不看设置，一直出：
         // 那里正文选中文字一直有格式栏，表格里没有就像是坏了（群友反馈「备注表格里的高亮还是不行」）
-        formatColors: (root) =>
-          settings().formatBar || root?.closest(".mm-note-live") ? { text: FORMAT_TEXT_COLORS, highlight: FORMAT_HIGHLIGHT_COLORS } : null,
+        formatColors: (root) => resolveFormatColors(settings().formatBar, !!root?.closest(".mm-note-live")),
         colorMemory: () => colorMemory,
         optionPresets: () => cleanPresets(settings().optionPresets),
         saveOptionPreset: (pr) => {

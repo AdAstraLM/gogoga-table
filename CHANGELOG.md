@@ -4,6 +4,9 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Improved
+- **Format bar when selecting text in a cell** is now enabled by default for new setups: selecting part of the text while editing a cell automatically shows the floating format bar for coloring, highlighting, or formatting just the selected text. Existing saved settings that have it turned off are preserved and can be toggled in plugin settings at any time.
+
 ## [0.68.0] - 2026-12-28
 
 ### Improved
