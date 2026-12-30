@@ -6,6 +6,7 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ### Improved
 - **Format bar when selecting text in a cell** is now enabled by default for new setups: selecting part of the text while editing a cell automatically shows the floating format bar for coloring, highlighting, or formatting just the selected text. Existing saved settings that have it turned off are preserved and can be toggled in plugin settings at any time.
+- Single-header tables without a total row can now be deleted down to a header-only table (#45): delete the last data row to keep just the header, or delete the header row to promote the remaining data row as the header. The table always keeps at least one row; multi-row headers and tables with a total row keep requiring at least one data row (deleting the total row itself still removes totals), multi-row deletion now validates atomically without silently skipping rows, copying and pasting a header-only table preserves its metadata comment, and deleting down to one row clears any leftover fold flag.
 
 ## [0.68.0] - 2026-12-28
 
