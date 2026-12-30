@@ -53,7 +53,7 @@ export function clipToTable(clip: ClipTable): Table {
 
 /**
  * 从我们自己的表格复制来的（HTML 里藏着原文）：返回表格和设置注释的原文，粘进正文原样还原颜色、列宽、合并（#8）。
- * 原文要能读成一张表（至少 2 行），不然返回 null 走普通的粘贴
+ * 原文要能读成一张表（至少表头 + 分隔行，允许只剩表头，#45），不然返回 null 走普通的粘贴
  */
 export function pastedSource(data: DataTransfer): string[] | null {
   const html = data.getData("text/html");
@@ -64,7 +64,7 @@ export function pastedSource(data: DataTransfer): string[] | null {
   const meta = parseMetaLine(last);
   const body = meta ? lines.slice(0, -1) : lines;
   const t = parseTable(body, meta);
-  return t && t.cells.length >= 2 ? lines : null;
+  return t ? lines : null;
 }
 
 /** 第一行当表头，列数按最多的那行补齐 */

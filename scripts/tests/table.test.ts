@@ -134,14 +134,26 @@ test("插入行：底色跟着往下挪", () => {
   assert.equal(t.cells.length, 3);
 });
 
-test("删行：这一行的底色去掉，下面的往上挪；最后一行数据删不掉；正文两行以上时表头能删、下一行顶上来（#17）", () => {
+test("删行：这一行的底色去掉，下面的往上挪；单行表头无合计时可删到只剩表头，整表至少留一行（#17、#45）", () => {
   const t = setBg(load(BASIC), [{ r: 1, c: 0 }, { r: 2, c: 1 }], "red");
   const n = deleteRow(t, 1);
   assert.deepEqual(n.cells.map((r) => r[0]), ["方案", "专业"]);
   assert.deepEqual(n.meta.bg, { B2: "red" });
-  assert.deepEqual(deleteRow(t, 0).cells[0], t.cells[1]);
-  assert.equal(deleteRow(n, 0), n);
-  assert.equal(deleteRow(n, 1), n);
+  // 单行表头 + 1 行数据（无合计）：删数据行只剩表头，再删不动；重新插一行可正常往返
+  const headOnly = deleteRow(n, 1);
+  assert.deepEqual(headOnly.cells, [["方案", "月费", "存储"]]);
+  assert.deepEqual(headOnly.meta.bg, {});
+  assert.deepEqual(serializeTable(headOnly), ["| 方案 | 月费 | 存储 |", "| :--- | :---: | ---: |"]);
+  assert.deepEqual(load(write(headOnly)).cells, [["方案", "月费", "存储"]]);
+  assert.equal(deleteRow(headOnly, 0), headOnly);
+  const reinserted = insertRow(headOnly, 1);
+  assert.equal(reinserted.cells.length, 2);
+  assert.equal(load(write(reinserted)).cells.length, 2);
+  // 单行表头 + 1 行数据（无合计）：删表头行时数据行顶上来当表头，再删不动
+  const promoted = deleteRow(n, 0);
+  assert.deepEqual(promoted.cells, [["专业", "30 元", "50 GB"]]);
+  assert.deepEqual(promoted.meta.bg, { B1: "red" });
+  assert.equal(deleteRow(promoted, 0), promoted);
 });
 
 test("插入列：对齐、列宽、底色都跟着挪", () => {

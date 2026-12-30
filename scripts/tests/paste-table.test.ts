@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Editor } from "obsidian";
-import { canPlaceTableAt, gridToTable, inFence, isTsvTable } from "../../src/obsidian/paste";
+import { canPlaceTableAt, gridToTable, inFence, isTsvTable, pastedSource } from "../../src/obsidian/paste";
+import { sourceAttr } from "../../src/core/clipboard";
 import { serializeTable } from "../../src/core/table";
 
 // #1：正文里粘贴表格数据生成表格。哪些纯文字算一张表
@@ -55,4 +56,14 @@ test("右键的位置和光标不同时，按右键位置判断能不能放表�
   assert.equal(canPlaceTableAt(editor), true);
   assert.equal(canPlaceTableAt(editor, { line: 4, ch: 2 }), false);
   assert.equal(canPlaceTableAt(editor, { line: 7, ch: 2 }), false);
+});
+
+test("#45 复制只剩表头的模板表格（带设置注释）粘回正文原样还原", () => {
+  const lines = ["| 名称 | 数量 |", "| --- | --- |", '<!-- gogoga-table: {"w":[120,80]} -->'];
+  const html = `<table data-ggt="1"${sourceAttr(lines)}><tr><th>名称</th><th>数量</th></tr></table>`;
+  const data = { getData: (type: string) => (type === "text/html" ? html : "") } as DataTransfer;
+  assert.deepEqual(pastedSource(data), lines);
+  const bad = `<table data-ggt="1"${sourceAttr(["只有一行"])}><tr><th>x</th></tr></table>`;
+  const badData = { getData: (type: string) => (type === "text/html" ? bad : "") } as DataTransfer;
+  assert.equal(pastedSource(badData), null);
 });
