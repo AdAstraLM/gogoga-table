@@ -7,11 +7,13 @@
 
 import { EditorSelection, EditorState, type Extension, Prec, RangeSetBuilder, StateEffect, StateField, type Text, Transaction, type TransactionSpec } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap, type Rect, WidgetType } from "@codemirror/view";
+import { foldedRanges } from "@codemirror/language";
 import { redo, undo } from "@codemirror/commands";
 import { Component, editorInfoField, editorLivePreviewField } from "obsidian";
 import { blankLine, blockTable, findTables, linePrefix, type TableBlock, writeBlock } from "../core/find";
 import { diffText } from "../core/diff";
 import { canIndent, indentTable } from "../core/indent";
+import { blockAtPos, resolveCrossTable } from "./arrow-across";
 import { capInsetField, queueAlign } from "./cap-align";
 import { canCaption, capHash, capHashLines, captionLines, type CapKind, setCaption } from "../core/caption";
 import { metaLine, parseTable, type Table } from "../core/table";
@@ -601,7 +603,7 @@ function build(state: EditorState, factory: TableHostFactory, prev?: DecorationS
     builder.add(from, to, Decoration.replace({ block: true, widget: new TableWidget(table, source, factory, depthOf(/^[ \t]*/.exec(b.indent)![0]), b.quote, lastHeight, !!b.callout, cap.note !== null) }));
     if (b.metaLine !== null) {
       const m = doc.line(b.metaLine + 1);
-      builder.add(m.from, m.to, Decoration.replace({ block: true }));
+      builder.add(m.from, m.to, Decoration.replace({ block: true, callout: !!b.callout }));
     }
     if (cap.note !== null) for (let n = cap.note; n <= cap.noteEnd!; n++) builder.add(doc.line(n + 1).from, doc.line(n + 1).from, Decoration.line({ class: "ggt-cap-note" }));
   }
@@ -633,6 +635,8 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
       // 表格（连同注释）在笔记最后、用户点了表格下面：笔记末尾补一个换行，光标放到那里（#5）
       let append = false;
       const pointer = !tr.docChanged && tr.isUserEvent("select.pointer");
+      const keyboard = !tr.docChanged && tr.isUserEvent("select") && !pointer;
+      const prevRanges = keyboard && tr.startState.selection.ranges.length === tr.state.selection.ranges.length ? tr.startState.selection.ranges : null;
       // 搜索、跳转（没标用户操作）选中了表格里的一段字：挪出去之前记下来，交给表格标出来（#15）
       let reveal: { tableFrom: number; from: number; to: number } | null = null;
       const main = tr.state.selection.main;
@@ -645,31 +649,28 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
           return undefined;
         });
       }
-      const ranges = tr.state.selection.ranges.map((r) => {
+      const ranges = tr.state.selection.ranges.map((r, i) => {
+        const prev = prevRanges ? prevRanges[i] : null;
         let head = r.head;
         let anchor = r.anchor;
         // 表格和下面的注释是相邻的两段，挪出一段可能落进下一段：一直挪到不在任何一段里。
         // 往后挪到了笔记末尾就改成往前，并且一路往前跨过相邻的段：只退到注释前面会落在表格最后一行的行尾，
         // 光标还在表格里，按回车就把表格和注释拆开，注释露出来、颜色列宽全丢（#5）
-        const out = (pos: number): number => {
+        const out = (pos: number, prevPos: number | null): number => {
           let res = pos;
           let back = false;
+          let fromAfter = false;
           // 表格下面的注释是另一段（没有部件）：从 callout 里的表格挪进注释那一段，还按 callout 里的算
           let callout = false;
           for (let guard = 0; guard < 8; guard++) {
-            let hit: { from: number; to: number; callout: boolean } | null = null;
-            deco.between(res, res, (from, to, value) => {
-              if (res >= from && res <= to) {
-                const w = (value.spec as { widget?: unknown }).widget;
-                hit = { from, to, callout: w instanceof TableWidget && w.callout };
-                return false;
-              }
-              return undefined;
-            });
-            if (!hit) break;
-            const h: { from: number; to: number; callout: boolean } = hit;
+            const h = blockAtPos(deco, res);
+            if (!h) break;
             moved = true;
             callout ||= h.callout;
+            if (guard === 0 && keyboard && prevPos !== null && prevPos > h.to && pos < prevPos) {
+              back = true;
+              fromAfter = true;
+            }
             const inside = !back && h.to < doc.length ? stayInCallout(doc, h.from, h.to + 1, callout) : null;
             if (inside !== null) {
               back = true;
@@ -681,22 +682,22 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
                 return doc.length + 1;
               }
               back = true;
-              if (h.from === 0) return 0;
+              if (h.from === 0) return fromAfter && prevPos !== null ? prevPos : 0;
               res = h.from - 1;
             }
           }
           return res;
         };
-        head = out(head);
-        anchor = r.empty ? head : out(anchor);
-        return EditorSelection.range(anchor, head);
+        head = out(head, prev ? prev.head : null);
+        anchor = r.empty ? head : out(anchor, prev ? prev.anchor : null);
+        return EditorSelection.range(anchor, head, r.goalColumn ?? undefined);
       });
       if (!moved) return tr;
       // 要滚动的话，滚到原来想去的地方（表格里），别滚到挪出去的光标：表格比窗口高时，光标在表格下面一行，
       // 一滚就跳到表格底部（B 站反馈：大表格中下部改完格子，画面跳到底部）
       // 表格是一整块，交给编辑器滚只会对齐到整块的顶或底：记下要看的那一行，由表格自己滚（已经看得见就不动）
       const scroll: StateEffect<unknown>[] = [];
-      if (append || tr.scrollIntoView) {
+      if (!keyboard && (append || tr.scrollIntoView)) {
         deco.between(main.head, main.head, (from, to, value) => {
           if ((value.spec as { widget?: unknown }).widget && main.head >= from && main.head <= to) {
             scroll.push(rowEffect.of({ tableFrom: from, pos: main.head }));
@@ -719,6 +720,7 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
         selection: EditorSelection.create(ranges, tr.state.selection.mainIndex),
         effects: reveal ? [...tr.effects, revealEffect.of(reveal), ...scroll] : [...tr.effects, ...scroll],
         annotations: tr.annotation(Transaction.userEvent) ? [Transaction.userEvent.of(tr.annotation(Transaction.userEvent) as string)] : [],
+        ...(keyboard && tr.scrollIntoView ? { scrollIntoView: true } : {}),
       };
     }),
   );
@@ -884,7 +886,46 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
       { key: "Delete", run: (view) => selectTableBeside(view, false) },
     ]),
   );
-  return [field, keepCursorOut, blockReformat, revealListener, rowListener, nativeCellListener, captionSync, capInsetField, capAlign, deleteBeside];
+  /**
+   * 实时预览里光标在表格正下方按 ↑（或正上方按 ↓）时，直接跨过整块表格及紧邻隐藏注释行（#44）。
+   * 避免落进表格后被 Obsidian 原生表格逻辑接管或被 keepCursorOut 送回下方。
+   */
+  const moveAcrossTable = (view: EditorView, dir: -1 | 1): boolean => {
+    if (!factory.enabled() || !view.state.field(editorLivePreviewField, false) || view.composing) return false;
+    const sel = view.state.selection;
+    if (sel.ranges.length !== 1 || !sel.main.empty) return false;
+    const deco = view.state.field(field, false);
+    if (!deco || deco.size === 0) return false;
+    const doc = view.dom.ownerDocument;
+    const win = doc.defaultView;
+    for (const el of Array.from(doc.querySelectorAll<HTMLElement>(".suggestion-container, .menu"))) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && (!win || win.getComputedStyle(el).visibility !== "hidden")) return false;
+    }
+    let moved: { head: number; goalColumn?: number | null } | null = null;
+    try {
+      moved = view.moveVertically(sel.main, dir > 0);
+    } catch {
+      moved = null;
+    }
+    const res = resolveCrossTable(view.state.doc, deco, sel.main.head, dir, moved?.head ?? null, foldedRanges(view.state));
+    if (res.kind === "pass") return false;
+    if (res.kind === "stay") return true;
+    const goal = sel.main.goalColumn ?? moved?.goalColumn ?? undefined;
+    view.dispatch({
+      selection: EditorSelection.cursor(res.pos, 0, undefined, goal),
+      scrollIntoView: true,
+      userEvent: "select",
+    });
+    return true;
+  };
+  const arrowAcross = Prec.highest(
+    keymap.of([
+      { key: "ArrowUp", run: (view) => moveAcrossTable(view, -1) },
+      { key: "ArrowDown", run: (view) => moveAcrossTable(view, 1) },
+    ]),
+  );
+  return [field, keepCursorOut, blockReformat, revealListener, rowListener, nativeCellListener, captionSync, capInsetField, capAlign, deleteBeside, arrowAcross];
 }
 
 /** 文档里 [from, to] 这几行当成一张表解析，连同每行前面的缩进和 >（解析不了返回 null） */
