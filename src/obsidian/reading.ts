@@ -16,8 +16,9 @@ import { merges } from "../core/ops";
 import { canIndent, indentTable } from "../core/indent";
 import { canCaption, captionLines } from "../core/caption";
 import { alignCaptionsIn, queueAlign, queueAlignAttached } from "./cap-align";
-import { type EditorHost, sameTable, TableEditor } from "../editor/editor";
+import { type EditorHost, TableEditor } from "../editor/editor";
 import type { TableHostFactory } from "./host";
+import { locateTable } from "./locate";
 
 class TableChild extends MarkdownRenderChild {
   editor: TableEditor | null = null;
@@ -98,18 +99,6 @@ function leadText(li: HTMLElement): HTMLElement | null {
   lead[0].before(span);
   span.append(...lead);
   return span;
-}
-
-/** 文件里和 base 内容一样的表格（引用里的只找同样几层引用的），按离 near 行的远近排 */
-function locate(lines: string[], base: Table, near: number, quote: number): { from: number; to: number; block: TableBlock }[] {
-  return findTables(lines, { quotes: true })
-    .filter((b) => {
-      if (b.quote !== quote) return false;
-      const t = blockTable(lines, b);
-      return t && sameTable(t, base);
-    })
-    .map((b) => ({ from: b.start, to: b.stop, block: b, dist: Math.abs(b.start - near) }))
-    .sort((a, b) => a.dist - b.dist);
 }
 
 /**
@@ -707,7 +696,7 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
           void app.vault
             .process(file, (data) => {
               const all = data.split("\n");
-              const at = locate(all, prev, near, block.quote)[0];
+              const at = locateTable(all, prev, near, block.quote)[0];
               if (!at) return data;
               all.splice(at.from, at.to - at.from, ...writeBlock(next, at.block));
               written = true;
@@ -727,6 +716,11 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
               }, 800);
             });
         },
+        // 编辑到一半这一段被换掉、笔记关掉了：没保存的那格照样写回文件
+        onAbandon: (next, prev) => {
+          const file = app.vault.getAbstractFileByPath(src());
+          return file instanceof TFile ? factory.writeFile(file, next, prev, block.start) : false;
+        },
         // 往里缩 / 移出列表：按现在显示的这张在文件里找到，算出新文件
         indentTable: (dir) => {
           const file = app.vault.getAbstractFileByPath(src());
@@ -735,7 +729,7 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
           const base = editor.getTable();
           void app.vault.process(file, (data) => {
             const all = data.split("\n");
-            const at = locate(all, base, near, block.quote)[0];
+            const at = locateTable(all, base, near, block.quote)[0];
             const next = at && indentTable(all, at.block, dir);
             return next ? next.join("\n") : data;
           });
@@ -749,7 +743,7 @@ export function readingProcessor(app: App, factory: TableHostFactory) {
           const base = editor.getTable();
           void app.vault.process(file, (data) => {
             const all = data.split("\n");
-            const at = locate(all, base, near, block.quote)[0];
+            const at = locateTable(all, base, near, block.quote)[0];
             if (!at) return data;
             let { from, to } = at;
             const empty = (l: string | undefined) => (block.quote ? !!l?.includes(">") && blankLine(l) : (l ?? "").trim() === "");

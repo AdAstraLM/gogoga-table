@@ -1,6 +1,7 @@
 /** 实时预览、阅读视图共用：用 Obsidian 的能力（Markdown 渲染、图标、设置）拼出编辑器的宿主 */
 
 import { PIN_DEFAULTS } from "../core/ops";
+import type { Table } from "../core/table";
 import { headingCandidates, rankLinkTargets } from "../core/link-rank";
 import { type ColorMemory, pushRecent } from "../core/color-palette";
 import { type App, Component, type HoverParent, Keymap, MarkdownRenderer, MarkdownView, Menu, Notice, Platform, requestUrl, setIcon, stripHeadingForLink, TFile } from "obsidian";
@@ -15,6 +16,7 @@ import { cleanPresets, type OptionPreset } from "../core/options";
 import { watchTable } from "./cap-align";
 import { saveCsvFile } from "./export-csv";
 import { openLinkIfNonEmpty } from "./open-link";
+import { writeTableFile } from "./locate";
 import { DEFAULT_FORMAT_BAR, FORMAT_HIGHLIGHT_COLORS, FORMAT_TEXT_COLORS, resolveFormatColors } from "./format-bar-config";
 
 export { FORMAT_HIGHLIGHT_COLORS, FORMAT_TEXT_COLORS };
@@ -129,6 +131,8 @@ export interface TableHostFactory {
   attach(editor: TableEditor): () => void;
   /** 加密列的主密码会话（所有表格共用） */
   secrets: SecretBox;
+  /** 笔记已经不在编辑器里了：直接在文件里把 prev 这张表换成 next；找不到返回 false */
+  writeFile(file: TFile, next: Table, prev: Table, near: number): Promise<boolean>;
 }
 
 /**
@@ -432,6 +436,7 @@ export function makeFactory(app: App, settings: () => TableSettings, persist: ()
   };
   const factory: TableHostFactory = {
     secrets,
+    writeFile: (file, next, prev, near) => writeTableFile(app.vault, file, next, prev, near),
     enabled: () => settings().enabled,
     readingReadonly: () => settings().readingReadonly,
     host: (note, owner, own) => {

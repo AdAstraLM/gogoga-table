@@ -4,9 +4,10 @@
  * 定义 `[^1]: ` 照 Obsidian 的写法补在笔记最后，再弹出 Obsidian 自己的脚注浮窗，直接在里面写定义。
  */
 
-import { type App, type Editor, type HoverParent, MarkdownView, type TFile } from "obsidian";
+import { type App, type Editor, type HoverParent, MarkdownView, Notice, type TFile } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { activeTableEditor, type TableEditor } from "../editor/editor";
+import { t } from "../editor/i18n";
 import { nextFootnoteId } from "./footnote";
 import { type InsertFootnoteCommand, patchCommandCallbacks } from "./insert-footnote-patch";
 import { appendToDoc } from "./live-preview";
@@ -66,7 +67,11 @@ function insertInTable(app: App, editor: Editor, view: MarkdownView, ed: TableEd
   const id = nextFootnoteId(editor.getValue());
   const mark = `[^${id}]`;
   const cell = ed.insertText(mark);
-  if (!cell) return false;
+  // 这一格放不了（计算列、加密的格子）：说一声就停。交还给 Obsidian 的话，脚注会插到表格外面的正文里
+  if (!cell) {
+    new Notice(t("whyFootnote"));
+    return true;
+  }
   // 和 Obsidian 一样：定义前面空一行，后面带一个换行
   const tail = /\n*$/.exec(cm.state.doc.toString())?.[0].length ?? 0;
   appendToDoc(cm, "\n".repeat(2 - Math.min(tail, 2)) + `${mark}: \n`);

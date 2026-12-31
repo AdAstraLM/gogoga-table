@@ -4,6 +4,16 @@ All notable changes to gogoga Table are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+- When a table sits at the very top of a note, `⌘A` / `Ctrl+A` selects all the text below it again (0.69.0 only selected up to the cursor), and `⌘↑` moves to the first line below the table instead of doing nothing.
+- Pressing `⌘B` (or italic, strikethrough, highlight) on a selected cell that already has a few bold parts, such as `**A** and **B**`, now makes the whole cell bold and the next press removes it, instead of piling up more asterisks each time.
+- If the same table changes elsewhere (sync, another app) while you are editing a cell, saving the cell now merges just that cell into the latest table instead of overwriting the other changes. If that very cell changed too, both versions are kept in it with a notice; if its row or column is gone, nothing is overwritten and your text is copied to the clipboard.
+- Text still being typed in a cell is no longer lost when the table is taken away before it is saved: switching to reading view (`⌘E`) or source mode, opening another note, closing the tab, or scrolling far away writes it back to the note it belongs to.
+- Tables written without outer pipes no longer fall apart when the first cell of a row is cleared, an empty column is added at either end, or only one column is left: the rows that need outer pipes get them, other rows stay as they were.
+- In tables without a header, formulas keep pointing at the same columns after inserting, deleting, moving, or duplicating columns. If a referenced column is deleted, the formula is removed and the calculated numbers stay.
+- Deleting a header row no longer empties formula columns: formulas follow the new column names, or are removed with their numbers kept when the new names can't be referenced.
+- Running "Insert footnote" on a formula or encrypted cell now shows why it can't be done, instead of inserting the footnote into the text outside the table.
+
 ## [0.69.0] - 2026-12-30
 
 ### Improved

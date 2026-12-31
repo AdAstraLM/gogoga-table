@@ -9,7 +9,7 @@ import { EditorSelection, EditorState, type Extension, Prec, RangeSetBuilder, St
 import { Decoration, type DecorationSet, EditorView, keymap, type Rect, WidgetType } from "@codemirror/view";
 import { foldedRanges } from "@codemirror/language";
 import { redo, undo } from "@codemirror/commands";
-import { Component, editorInfoField, editorLivePreviewField } from "obsidian";
+import { Component, editorInfoField, editorLivePreviewField, type TFile } from "obsidian";
 import { blankLine, blockTable, findTables, linePrefix, type TableBlock, writeBlock } from "../core/find";
 import { diffText } from "../core/diff";
 import { canIndent, indentTable } from "../core/indent";
@@ -22,6 +22,7 @@ import type { TableHostFactory } from "./host";
 import { diagRef } from "./diag-ref";
 import { closeMenus } from "../editor/close-menus";
 import { tableWidgetCoords } from "./widget-coords";
+import { locateTable } from "./locate";
 
 
 /**
@@ -88,6 +89,9 @@ function docLines(doc: Text): string[] {
   return out;
 }
 
+/** 表格的元素上记着：它在哪篇笔记、大概第几行（拆掉以后还有没保存的字时，按这个写回原来那篇） */
+type HomeDom = HTMLElement & { ggtFile?: TFile | null; ggtNear?: number };
+
 class TableWidget extends WidgetType {
   editor: TableEditor | null = null;
   /** 画出来的元素（toDOM 新建或 updateDOM 沿用的那个） */
@@ -126,14 +130,24 @@ class TableWidget extends WidgetType {
     for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "keydown", "keyup", "keypress", "beforeinput", "input", "compositionstart", "compositionupdate", "compositionend", "focusin", "focusout", "paste", "copy", "cut", "dragstart", "drop"]) {
       wrap.addEventListener(type, (ev) => ev.stopPropagation());
     }
+    const home = wrap as HomeDom;
+    home.ggtFile = view.state.field(editorInfoField, false)?.file ?? null;
     // callout 里的：焦点在表格里时 callout 保持展开（见 holdCallout）
-    wrap.addEventListener("focusin", () => holdCallout(view, wrap));
+    wrap.addEventListener("focusin", () => {
+      home.ggtNear = blockAt(view, wrap)?.block.start ?? home.ggtNear;
+      holdCallout(view, wrap);
+    });
     const owner = new Component();
     owner.load();
     (wrap as HTMLElement & { ggtOwner?: Component }).ggtOwner = owner;
     // 笔记路径每次现取：笔记改名、移动后表格不重建，记着建表格时的路径会一直是旧的（全屏标题、脚注、链接都会错）
     const editor = new TableEditor(wrap, this.table, this.factory.host(() => view.state.field(editorInfoField, false)?.file?.path ?? "", owner, {
-      onChange: (next) => writeBack(view, wrap, next),
+      onChange: (next, prev) => {
+        // 编辑到一半按 ⌘E 切到阅读视图：这时编辑器已经收起来了，写进去也会被扔掉，直接写文件
+        if (inReading(view)) editor.handOver(next, prev);
+        else writeBack(view, wrap, next);
+      },
+      onAbandon: (next, prev) => writeLater(view, this.factory, home.ggtFile ?? null, home.ggtNear ?? 0, next, prev),
       undo: () => historyKeepingPlace(view, wrap, undo),
       redo: () => historyKeepingPlace(view, wrap, redo),
       onLeave: (where) => leave(view, wrap, where),
@@ -159,9 +173,17 @@ class TableWidget extends WidgetType {
   }
 
   /** 内容变了但还是这张表：沿用原来的编辑器，只换数据（不丢焦点、不闪） */
-  updateDOM(dom: HTMLElement): boolean {
+  updateDOM(dom: HTMLElement, view: EditorView): boolean {
     const editor = (dom as HTMLElement & { ggtEditor?: TableEditor }).ggtEditor;
     if (!editor) return false;
+    // 换了笔记还在编辑：那一格写回原来那篇，别并进新打开的这篇
+    const home = dom as HomeDom;
+    const file = view.state.field(editorInfoField, false)?.file ?? null;
+    if (home.ggtFile !== file) {
+      editor.leaveEdit();
+      home.ggtFile = file;
+      home.ggtNear = undefined;
+    }
     // 沿用的元素可能是别的缩进层数的表格留下的（比如换了笔记，同一位置原来是顶格的表）：缩进跟着这一张走
     this.place(dom);
     editor.update(this.table);
@@ -380,6 +402,30 @@ function writeBack(view: EditorView, dom: HTMLElement, table: Table): void {
   const changes = diffText(old, text, at.from);
   writeDoc(view, { changes, userEvent: "input.table" });
   noteTableWrite(view, "cell", changes.length);
+}
+
+/** 这篇笔记现在显示的是阅读视图（编辑器还在，只是收起来了，切回来时会换成文件里的内容） */
+function inReading(view: EditorView): boolean {
+  const info = view.state.field(editorInfoField, false) as { getMode?: () => string } | null | undefined;
+  return info?.getMode?.() === "preview";
+}
+
+/**
+ * 表格拆掉时还有没保存的一格（切到源码模式、关掉笔记、换了笔记、表格滚出很远）：等编辑器更新完再写。
+ * 笔记还在这个编辑器里开着就写进编辑器（能撤销），不在了就写文件。找不到原来那张表返回 false
+ */
+async function writeLater(view: EditorView, factory: TableHostFactory, file: TFile | null, near: number, next: Table, prev: Table): Promise<boolean> {
+  await new Promise((r) => window.setTimeout(r, 0));
+  if (view.dom.isConnected && !inReading(view) && (view.state.field(editorInfoField, false)?.file ?? null) === file) {
+    const doc = view.state.doc;
+    const at = locateTable(docLines(doc), prev, near)[0];
+    if (!at) return false;
+    const from = doc.line(at.from + 1).from;
+    const changes = diffText(view.state.sliceDoc(from, doc.line(at.to).to), writeBlock(next, at.block).join("\n"), from);
+    if (changes.length) writeDoc(view, { changes, userEvent: "input.table" });
+    return true;
+  }
+  return file ? factory.writeFile(file, next, prev, near) : false;
 }
 
 /**
@@ -662,7 +708,7 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
           let fromAfter = false;
           // 表格下面的注释是另一段（没有部件）：从 callout 里的表格挪进注释那一段，还按 callout 里的算
           let callout = false;
-          for (let guard = 0; guard < 8; guard++) {
+          for (let guard = 0; guard < 16; guard++) {
             const h = blockAtPos(deco, res);
             if (!h) break;
             moved = true;
@@ -681,8 +727,16 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
                 append = true;
                 return doc.length + 1;
               }
+              // 从下面往上走，表格上面没有行可以落脚（表格在笔记开头）：落到表格下面第一行。
+              // 留在原处的话 ⌘A 只选到光标那里、⌘↑ 不动
+              if (h.from === 0 && fromAfter) {
+                back = false;
+                fromAfter = false;
+                res = besideTable(doc, h.from, h.to + 1);
+                continue;
+              }
               back = true;
-              if (h.from === 0) return fromAfter && prevPos !== null ? prevPos : 0;
+              if (h.from === 0) return 0;
               res = h.from - 1;
             }
           }
