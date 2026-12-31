@@ -1,6 +1,12 @@
 // 构建时由 scripts/gen-whatsnew.mjs 从 CHANGELOG 生成，别直接改
 export const WHATS_NEW: { version: string; date: string; zh: string; en: string }[] = [
  {
+  "version": "0.69.1",
+  "date": "2026-12-31",
+  "zh": "### 修复\n- 表格在笔记最开头时，`⌘A` / `Ctrl+A` 又能选到表格下面的全部正文了（0.69.0 只选到光标那里），`⌘↑` 也会到表格下面第一行，不再没有反应。\n- 选中的格子里已经有几处加粗（比如 `**A** 和 **B**`）时按 `⌘B`，现在是整格加粗、再按取消，不会越按星号越多；斜体、删除线、高亮也一样。\n- 编辑格子时同一张表在别处改了（同步、别的软件），保存时只把这一格合并到最新的表上，不再把别处的改动盖掉。这一格自己也被改了就两份都留在格子里并提示；这一行或这一列已经没了就不写，输入的字复制到剪贴板。\n- 格子里的字还没保存、表格就不在页面上了（按 `⌘E` 切到阅读视图、切到源码模式、打开别的笔记、关掉标签页、滚出很远），字不再丢失，会写回原来那篇笔记。\n- 两侧不写竖线的表格，清空一行的第一格、在两头加空列、删到只剩一列以后不再断开：需要竖线的那几行补上，其他行保持原样。\n- 没有表头的表格，插入、删除、移动、复制列以后公式仍引用原来那几列；引用的列被删掉时去掉公式，算好的数留着。\n- 删掉表头行不再清空计算列：公式跟着换成新的列名；新列名没法引用（空的、重名）时去掉公式，算好的数留着。\n- 在计算列、加密的格子上用「插入脚注」，现在会提示原因，不再把脚注插到表格外面的正文里。",
+  "en": "### Fixed\n- When a table sits at the very top of a note, `⌘A` / `Ctrl+A` selects all the text below it again (0.69.0 only selected up to the cursor), and `⌘↑` moves to the first line below the table instead of doing nothing.\n- Pressing `⌘B` (or italic, strikethrough, highlight) on a selected cell that already has a few bold parts, such as `**A** and **B**`, now makes the whole cell bold and the next press removes it, instead of piling up more asterisks each time.\n- If the same table changes elsewhere (sync, another app) while you are editing a cell, saving the cell now merges just that cell into the latest table instead of overwriting the other changes. If that very cell changed too, both versions are kept in it with a notice; if its row or column is gone, nothing is overwritten and your text is copied to the clipboard.\n- Text still being typed in a cell is no longer lost when the table is taken away before it is saved: switching to reading view (`⌘E`) or source mode, opening another note, closing the tab, or scrolling far away writes it back to the note it belongs to.\n- Tables written without outer pipes no longer fall apart when the first cell of a row is cleared, an empty column is added at either end, or only one column is left: the rows that need outer pipes get them, other rows stay as they were.\n- In tables without a header, formulas keep pointing at the same columns after inserting, deleting, moving, or duplicating columns. If a referenced column is deleted, the formula is removed and the calculated numbers stay.\n- Deleting a header row no longer empties formula columns: formulas follow the new column names, or are removed with their numbers kept when the new names can't be referenced.\n- Running \"Insert footnote\" on a formula or encrypted cell now shows why it can't be done, instead of inserting the footnote into the text outside the table."
+ },
+ {
   "version": "0.69.0",
   "date": "2026-12-30",
   "zh": "### 改进\n- 设置「编辑格子时选中文字显示格式栏」改为默认开启：新配置下双击进入格子编辑并选中部分文字时会自动浮出格式栏，方便单独给局部文字改颜色、加荧光笔、高亮或加粗等；已在设置中保存为关闭的旧配置保持不变，仍可随时在插件设置里手动开关。\n- 单行表头且无合计行的表格现在可以删到只剩表头（#45）：删掉最后一行数据只保留表头和分隔行，或者剩 1 行数据时删表头行让数据行顶上来当表头。整张表始终至少留 1 行；多行表头和有合计行的表格仍至少保留 1 行数据（直接删合计行仍可去掉合计），多选删行改为整体校验、不再半途跳过，复制粘贴只剩表头的模板表格也会保留设置注释，删到只剩表头时自动清掉多余的折叠标记。\n- 编辑格子时选中文字再粘贴无别名的双链（如 `[[笔记]]`），现在会自动把选中文字设为双链别名（`[[笔记|文字]]`，文字与目标相同时保留 `[[笔记]]`），和粘贴网址的体验保持一致。\n\n### 修复\n- 修复实时预览模式下光标位于表格正下方按 `↑`（或正上方按 `↓`）时可能卡住或被弹回表格下方的问题（#44）：现在会直接跨过整块表格（含紧邻的隐藏注释行及连续多张表格），同时保留列位置和引用块 / callout 前缀，不影响折行段落内移动、折叠区域或弹出的建议菜单。",
@@ -53,11 +59,5 @@ export const WHATS_NEW: { version: string; date: string; zh: string; en: string 
   "date": "2026-12-24",
   "zh": "### 修复\n- 修复手机端开启【界面】→【悬浮导航】（以及固定顶栏自动隐藏后恢复显示）时，宽表与窄表的表头吸顶与顶部导航按钮重叠的问题，兼容实时预览与阅读视图。\n- 修复在 Obsidian 1.16 及以上版本中看大图时，按钮可能被官方界面遮挡的问题：手机端开启原生界面时自动隐藏顶部和底部原生栏，Windows/Linux 下关闭和旋转按钮会自动避开标题栏与窗口控制按钮，并修正标题栏偏移下的缩放定位。",
   "en": "### Fixed\n- Fixed an issue where sticky table headers overlapped the top navigation buttons on mobile when floating navigation (or auto-hide fixed navigation) was enabled, for both wide and narrow tables in Live Preview and Reading view.\n- Fixed an issue where image viewer buttons could be covered by Obsidian 1.16+ UI: native top and bottom bars now hide automatically on mobile when native interface is enabled, close and rotate buttons clear the titlebar and window controls on Windows and Linux, and zoom/double-click positioning stays aligned when offset below the titlebar."
- },
- {
-  "version": "0.64.1",
-  "date": "2026-12-23",
-  "zh": "### 修复\n- 修复手机端宽表格上下滚动时表头吸顶可能失效或被状态栏遮挡的问题；横向冻结列、实时预览与阅读视图均保持正常。",
-  "en": "### Fixed\n- Fixed an issue where sticky table headers on wide tables could fail to stick or sit behind the status bar when scrolling vertically on mobile, while keeping frozen columns working in both Live Preview and Reading view."
  }
 ];
